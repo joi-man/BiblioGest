@@ -19,7 +19,7 @@ from app.core import reloj
 from app.core.database import Base, obtener_db
 from app.core.seguridad import crear_token_acceso, hashear_contrasena
 from app.modelos import Categoria, Material, Usuario  # noqa: F401  (registra todos los modelos)
-from app.servicios.limitador import BloqueoPorIntentos
+from app.servicios.limitador import BloqueoPorIntentos, LimitadorPorClave
 from app.rutas import auth, autores, categorias, dashboard, devoluciones, materiales, prestamos, reportes, solicitudes, usuarios
 
 
@@ -74,6 +74,13 @@ def bloqueo_login_limpio(monkeypatch):
     monkeypatch.setattr(
         auth, "_bloqueo_login", BloqueoPorIntentos(maximo=5, minutos=15, reloj=lambda: 0.0)
     )
+
+
+@pytest.fixture(autouse=True)
+def limites_recuperacion_limpios(monkeypatch):
+    """Cada prueba empieza sin pedidos de codigo ni codigos erroneos acumulados."""
+    monkeypatch.setattr(auth, "_bloqueo_codigo", BloqueoPorIntentos(maximo=5, minutos=15, reloj=lambda: 0.0))
+    monkeypatch.setattr(auth, "_limite_pedidos_codigo", LimitadorPorClave(3, 900))
 
 
 @pytest.fixture()

@@ -38,8 +38,9 @@ En el ejecutable con servidor configurado, si desde la web se **elimina o suspen
 
 1. En el inicio de sesión: **¿Olvidaste tu contraseña?** → se escribe el correo.
 2. El servidor envía un **código de 6 dígitos** al correo (Brevo). La respuesta es siempre la misma, exista o no el correo.
-3. El código **vence a los 15 minutos**, se puede intentar **5 veces** y es de **un solo uso**; un pedido nuevo invalida los anteriores.
-4. Con el código se elige la nueva contraseña. Hay un límite de pedidos por correo (3 cada 15 minutos) y global.
+3. El código **vence a los 15 minutos** y es de **un solo uso**; un pedido nuevo invalida los anteriores.
+4. Se admiten **5 códigos erróneos**: cada fallo avisa cuántos intentos quedan y al quinto el código queda **bloqueado**; hay que pedir otro.
+5. Con el código correcto se elige la nueva contraseña. Se pueden pedir como máximo **3 códigos cada 15 minutos** por correo.
 
 ## Otras protecciones de la cuenta
 
