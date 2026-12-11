@@ -3,7 +3,9 @@ from datetime import datetime
 from typing import List, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+from app.core.politica_contrasena import validar_contrasena
 
 
 class ConfigurarSoloLocal(BaseModel):
@@ -14,7 +16,9 @@ class ConfigurarSoloLocal(BaseModel):
     numero_documento: str = Field(..., min_length=3, max_length=20)
     nombre: str = Field(..., min_length=1, max_length=100)
     apellido: str = Field(..., min_length=1, max_length=100)
-    contrasena: str = Field(..., min_length=6)
+    contrasena: str
+
+    _politica = field_validator("contrasena")(validar_contrasena)
 
 
 class ConectarServidor(BaseModel):

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/features/core/politica_contrasena.dart';
+import 'package:frontend/features/core/widgets/campo_contrasena.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/network/mensaje_error.dart';
@@ -36,7 +38,6 @@ class _DialogoUsuarioState extends ConsumerState<DialogoUsuario> {
   final _scroll = ScrollController();
   // Motivo por el que el servidor rechazó el formulario; se muestra dentro del diálogo.
   String? _error;
-  bool _mostrarContrasena = false;
 
   @override
   void initState() {
@@ -243,43 +244,30 @@ class _DialogoUsuarioState extends ConsumerState<DialogoUsuario> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
-                  controller: _contrasenaController,
-                  obscureText: !_mostrarContrasena,
-                  decoration: InputDecoration(
-                    labelText: esEdicion
-                        ? 'Nueva contraseña (opcional)'
-                        : 'Contraseña',
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _mostrarContrasena
-                            ? Icons.visibility_off
-                            : Icons.visibility,
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _mostrarContrasena = !_mostrarContrasena;
-                        });
-                      },
-                    ),
+                CampoContrasena(
+                  controlador: _contrasenaController,
+                  etiqueta: esEdicion
+                      ? 'Nueva contraseña (opcional)'
+                      : 'Contraseña',
+                  decoracionBase: const InputDecoration(
+                    border: OutlineInputBorder(),
                   ),
+                  mostrarRequisitos: true,
                   validator: (value) {
                     if (!esEdicion && (value == null || value.isEmpty)) {
                       return 'La contraseña es obligatoria';
                     }
-                    if (value != null && value.isNotEmpty && value.length < 6) {
-                      return 'Minimo 6 caracteres';
+                    if (value != null && value.isNotEmpty) {
+                      return validarContrasenaNueva(value);
                     }
                     return null;
                   },
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: _confirmarContrasenaController,
-                  obscureText: !_mostrarContrasena,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirmar contraseña',
+                CampoContrasena(
+                  controlador: _confirmarContrasenaController,
+                  etiqueta: 'Confirmar contraseña',
+                  decoracionBase: const InputDecoration(
                     border: OutlineInputBorder(),
                   ),
                   validator: (value) {

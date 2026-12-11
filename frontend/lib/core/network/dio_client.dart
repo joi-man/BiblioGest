@@ -18,6 +18,11 @@ class DioClient {
   /// un usuario que ya no existe). Quien lo asigna debe volver al inicio de sesión.
   void Function(String? motivo)? alSesionExpirada;
 
+  /// Mientras es `true`, un 401 no cierra la sesión: el equipo está reemplazando
+  /// sus datos (conectar, desconectar o restaurar) y la sesión anterior deja de
+  /// valer a propósito. Quien lo activó se encarga de volver al inicio de sesión.
+  bool cambiandoDeDatos = false;
+
   /// [baseUrl] es la dirección de la API (el backend local o el servidor).
   /// Con [reintentar], las fallas de red se reintentan con esperas crecientes
   /// antes de avisar (ver [ReintentoInterceptor]).
@@ -39,7 +44,7 @@ class DioClient {
     );
 
     _dio.interceptors.addAll([
-      _AuthInterceptor(() => alSesionExpirada),
+      _AuthInterceptor(() => alSesionExpirada, () => cambiandoDeDatos),
       _LogInterceptor(),
       if (reintentar) ReintentoInterceptor(_dio, estadoConexion),
     ]);
@@ -57,7 +62,9 @@ class DioClient {
 }
 
 class _AuthInterceptor extends Interceptor {
-  _AuthInterceptor(this._obtenerAlSesionExpirada);
+  _AuthInterceptor(this._obtenerAlSesionExpirada, this._cambiandoDeDatos);
+
+  final bool Function() _cambiandoDeDatos;
 
   final void Function(String? motivo)? Function() _obtenerAlSesionExpirada;
 
@@ -73,7 +80,10 @@ class _AuthInterceptor extends Interceptor {
     // /api/auth son intentos de acceso con credenciales incorrectas.
     final habiaSesion = err.requestOptions.headers['Authorization'] != null;
     final esDeAutenticacion = err.requestOptions.path.startsWith('/api/auth/');
-    if (err.response?.statusCode == 401 && habiaSesion && !esDeAutenticacion) {
+    if (err.response?.statusCode == 401 &&
+        habiaSesion &&
+        !esDeAutenticacion &&
+        !_cambiandoDeDatos()) {
       final datos = err.response?.data;
       _obtenerAlSesionExpirada()?.call(
         datos is Map && datos['detail'] is String

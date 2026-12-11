@@ -4,7 +4,7 @@ En el ejecutable de Windows, un equipo puede trabajar solo, conectarse a un serv
 
 ## Copias
 
-Una copia es una foto completa de la base local. Están en `%LOCALAPPDATA%\BiblioGest\copias\` y se ven en **Sincronización → Copias locales** (solo `admin`).
+Una copia es una foto completa de la base local. Están en `%LOCALAPPDATA%\BiblioGest\copias\` y se ven en **Sincronización → pestaña Copias** (solo `admin`), en una grilla con páginas.
 
 | Cuándo se crea | Tipo |
 |---|---|

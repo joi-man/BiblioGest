@@ -2,13 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'actualizador_personal.dart';
-import 'auth_state.dart';
 import '../core/local/modo_local.dart';
 import '../core/platform/plataforma.dart';
 import '../core/theme/colores_app.dart';
-import '../features/core/widgets/boton_cambiar_contrasena.dart';
-import '../features/core/widgets/boton_cerrar_sesion.dart';
-import '../features/core/widgets/boton_modo_tema.dart';
+import '../features/core/widgets/menu_perfil.dart';
 import '../features/sincronizacion/presentation/widgets/indicador_conexion.dart';
 
 /// Un destino del menú principal del personal de la biblioteca.
@@ -216,21 +213,7 @@ class ShellNavegacion extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const IndicadorConexion(),
-                      // En una fila para que el menú no crezca en altura.
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const BotonModoTema(),
-                          if (authStateNotifier.rol == 'admin')
-                            IconButton(
-                              tooltip: 'Configuración',
-                              icon: const Icon(Icons.settings_outlined),
-                              onPressed: () => context.go('/configuracion'),
-                            ),
-                        ],
-                      ),
-                      const BotonCambiarContrasena(),
-                      const BotonCerrarSesion(),
+                      const MenuPerfil(),
                     ],
                   ),
                 ),

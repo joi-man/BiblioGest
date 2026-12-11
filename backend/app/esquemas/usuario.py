@@ -5,6 +5,8 @@ from typing import Optional
 from uuid import UUID
 from datetime import datetime
 
+from app.core.politica_contrasena import validar_contrasena
+
 
 def limpiar_documento(valor):
     """El numero de documento va sin puntos ni espacios (4.111.222 -> 4111222)."""
@@ -24,14 +26,16 @@ class UsuarioBase(BaseModel):
 
 
 class UsuarioCrear(UsuarioBase):
-    contrasena: str = Field(..., min_length=6)
+    contrasena: str
+
+    _politica = field_validator("contrasena")(validar_contrasena)
 
 
 class UsuarioActualizar(BaseModel):
     correo_electronico: Optional[EmailStr] = None
     numero_documento: Optional[str] = Field(None, min_length=3, max_length=20)
     # Si viene, reemplaza la contrasena; si no, se conserva la actual.
-    contrasena: Optional[str] = Field(None, min_length=6)
+    contrasena: Optional[str] = None
     nombre: Optional[str] = None
     apellido: Optional[str] = None
     rol: Optional[str] = None
@@ -39,6 +43,11 @@ class UsuarioActualizar(BaseModel):
     activo: Optional[bool] = None
 
     _documento_limpio = field_validator("numero_documento", mode="before")(limpiar_documento)
+
+    @field_validator("contrasena")
+    @classmethod
+    def _politica(cls, valor):
+        return None if valor is None else validar_contrasena(valor)
 
 
 class UsuarioRespuesta(UsuarioBase):

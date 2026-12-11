@@ -8,6 +8,12 @@ String mensajeDeError(Object error) {
   if (error is! DioException) return 'Ocurrió un error inesperado';
 
   final datos = error.response?.data;
+  if (error.response?.statusCode == 401 &&
+      error.requestOptions.headers['Authorization'] != null &&
+      !error.requestOptions.path.startsWith('/api/auth/')) {
+    // El texto técnico del servidor no le sirve a nadie.
+    return 'Tu sesión terminó. Inicia sesión de nuevo';
+  }
   if (datos is Map && datos['detail'] is String) {
     return datos['detail'] as String;
   }

@@ -1,4 +1,6 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+from app.core.politica_contrasena import validar_contrasena
 
 
 class LoginRequest(BaseModel):
@@ -20,14 +22,18 @@ class CodigoExternoRequest(BaseModel):
 class RestablecerContrasenaRequest(BaseModel):
     correo: EmailStr
     codigo: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$")
-    nueva_contrasena: str = Field(..., min_length=6)
+    nueva_contrasena: str
+
+    _politica = field_validator("nueva_contrasena")(validar_contrasena)
 
 
 class CambiarContrasenaRequest(BaseModel):
     """Cambio de contrasena de quien tiene la sesion iniciada."""
 
     contrasena_actual: str = Field(..., min_length=1)
-    nueva_contrasena: str = Field(..., min_length=6, max_length=72)
+    nueva_contrasena: str
+
+    _politica = field_validator("nueva_contrasena")(validar_contrasena)
 
 
 class MensajeRespuesta(BaseModel):

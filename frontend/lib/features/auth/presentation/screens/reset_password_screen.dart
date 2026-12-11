@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:frontend/features/core/politica_contrasena.dart';
+import 'package:frontend/features/core/widgets/campo_contrasena.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,7 +28,6 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   final _codigoController = TextEditingController();
   final _contrasenaController = TextEditingController();
   final _confirmarController = TextEditingController();
-  bool _ocultar = true;
   bool _cargando = false;
 
   @override
@@ -124,33 +125,16 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                   : null,
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _contrasenaController,
-              obscureText: _ocultar,
-              decoration: InputDecoration(
-                labelText: 'Nueva contraseña',
-                prefixIcon: const Icon(Icons.lock_outline),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _ocultar
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                  ),
-                  onPressed: () => setState(() => _ocultar = !_ocultar),
-                ),
-              ),
-              validator: (valor) => (valor == null || valor.length < 6)
-                  ? 'Minimo 6 caracteres'
-                  : null,
+            CampoContrasena(
+              controlador: _contrasenaController,
+              etiqueta: 'Nueva contraseña',
+              mostrarRequisitos: true,
+              validator: validarContrasenaNueva,
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _confirmarController,
-              obscureText: _ocultar,
-              decoration: const InputDecoration(
-                labelText: 'Confirmar contraseña',
-                prefixIcon: Icon(Icons.lock_outline),
-              ),
+            CampoContrasena(
+              controlador: _confirmarController,
+              etiqueta: 'Confirmar contraseña',
               validator: (valor) => valor != _contrasenaController.text
                   ? 'Las contraseñas no coinciden'
                   : null,

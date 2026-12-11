@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/features/auth/data/repositories/auth_repository.dart';
 import 'package:frontend/features/core/widgets/ejecutar_accion.dart';
+import 'package:frontend/features/core/politica_contrasena.dart';
+import 'package:frontend/features/core/widgets/campo_contrasena.dart';
 
 /// Pide la contraseña actual y la nueva, y cambia la contraseña de la sesión.
 ///
@@ -28,7 +30,6 @@ class _DialogoCambiarContrasenaState
   final _actual = TextEditingController();
   final _nueva = TextEditingController();
   final _confirmacion = TextEditingController();
-  bool _ocultar = true;
   bool _guardando = false;
 
   @override
@@ -62,13 +63,6 @@ class _DialogoCambiarContrasenaState
     }
   }
 
-  InputDecoration _decoracion(String etiqueta, {Widget? sufijo}) =>
-      InputDecoration(
-        labelText: etiqueta,
-        prefixIcon: const Icon(Icons.lock_outline),
-        suffixIcon: sufijo,
-      );
-
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -81,47 +75,33 @@ class _DialogoCambiarContrasenaState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextFormField(
-                  controller: _actual,
-                  obscureText: _ocultar,
+                CampoContrasena(
+                  controlador: _actual,
+                  etiqueta: 'Contraseña actual',
                   autofocus: true,
-                  decoration: _decoracion(
-                    'Contraseña actual',
-                    sufijo: IconButton(
-                      tooltip: _ocultar
-                          ? 'Mostrar contraseñas'
-                          : 'Ocultar contraseñas',
-                      icon: Icon(
-                        _ocultar
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () => setState(() => _ocultar = !_ocultar),
-                    ),
-                  ),
                   validator: (v) => (v == null || v.isEmpty)
                       ? 'Escribe tu contraseña actual'
                       : null,
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: _nueva,
-                  obscureText: _ocultar,
-                  decoration: _decoracion('Contraseña nueva'),
+                CampoContrasena(
+                  controlador: _nueva,
+                  etiqueta: 'Contraseña nueva',
+                  mostrarRequisitos: true,
                   validator: (v) {
-                    if (v == null || v.length < 6)
-                      return 'Debe tener al menos 6 caracteres';
-                    if (v == _actual.text)
+                    final error = validarContrasenaNueva(v);
+                    if (error != null) return error;
+                    if (v == _actual.text) {
                       return 'Debe ser distinta de la actual';
+                    }
                     return null;
                   },
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: _confirmacion,
-                  obscureText: _ocultar,
-                  onFieldSubmitted: (_) => _guardar(),
-                  decoration: _decoracion('Repite la contraseña nueva'),
+                CampoContrasena(
+                  controlador: _confirmacion,
+                  etiqueta: 'Repite la contraseña nueva',
+                  alEnviar: _guardar,
                   validator: (v) =>
                       v != _nueva.text ? 'Las contraseñas no coinciden' : null,
                 ),
