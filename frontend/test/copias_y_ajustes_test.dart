@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/core/theme/modo_tema_provider.dart';
 import 'package:frontend/core/theme/tema_app.dart';
+import 'package:frontend/features/categories/presentation/providers/categorias_provider.dart';
 import 'package:frontend/features/configuracion/inactividad_provider.dart';
+import 'package:frontend/features/materials/presentation/widgets/dialogo_material.dart';
 import 'package:frontend/features/sincronizacion/data/models/copia_local.dart';
 import 'package:frontend/features/sincronizacion/presentation/providers/estado_local_provider.dart';
 import 'package:frontend/features/sincronizacion/presentation/widgets/dialogo_desconectar.dart';
@@ -113,5 +115,68 @@ void main() {
     await primero.read(inactividadProvider.notifier).elegir(30);
 
     expect(nuevo().read(inactividadProvider), 30);
+  });
+
+  testWidgets('con muchas copias se muestran de cinco en cinco', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final muchas = [
+      for (var i = 0; i < 12; i++)
+        CopiaLocal(
+          id: '20261010-1200${i.toString().padLeft(2, '0')}-000000_manual',
+          creadaEn: DateTime.utc(2026, 10, 10, 12, 0, i),
+          motivo: 'manual',
+          conectado: false,
+          usuarios: 1,
+          materiales: 0,
+          prestamos: 0,
+        ),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          copiasProvider.overrideWith((ref) async => CopiasDelEquipo(copias: muchas)),
+        ],
+        child: MaterialApp(
+          theme: TemaApp.claro,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: TarjetaCopias(conectado: false, alRestaurar: () {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.restore), findsNWidgets(5));
+    await tester.tap(find.textContaining('Mostrar más'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.restore), findsNWidgets(10));
+  });
+
+  testWidgets('sin categorías, guardar un material avisa y no se queda cargando', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [categoriasProvider.overrideWith((ref) async => [])],
+        child: MaterialApp(
+          theme: TemaApp.claro,
+          home: const Scaffold(body: DialogoMaterial()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Código de inventario *'), 'L1');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Título o nombre *'), 'Libro');
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Primero crea una categoría'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 }
