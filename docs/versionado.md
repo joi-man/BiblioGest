@@ -73,6 +73,7 @@ Cada etiqueta apunta al commit que mejor representa esa versión. Hasta la 0.9 e
 | `v0.17.1` | `d749138` | 2026-10-19 | Mensaje claro si se escribe la dirección de la web en lugar de la del servidor |
 | `v0.18.0` | `ec28df1` | 2026-10-26 | Bloqueo temporal por intentos fallidos, bloqueo por inactividad y tope de 10 días para registrar una devolución con fecha pasada |
 | `v0.18.1` | `d5aa06f` | 2026-12-10 | El equipo de Windows sincroniza usuarios y contraseñas al iniciar sesión y cierra la sesión si el servidor elimina o suspende al usuario |
+| `v0.19.0` | _por asignar_ | 2026-12-11 | Copias locales y paso entre local y servidor, accesos rápidos de fecha en reportes, límite de códigos de recuperación y configuración de inactividad |
 
 ## Qué no se versiona
 
