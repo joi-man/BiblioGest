@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/features/core/widgets/campo_contrasena.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/network/dio_client.dart';
 import 'package:frontend/core/network/mensaje_error.dart';
@@ -46,20 +47,30 @@ class _FormularioServidorState extends ConsumerState<FormularioServidor> {
     if (!_formKey.currentState!.validate()) return;
     if (widget.hayDatosLocales && !await _confirmarReemplazo()) return;
 
-    setState(() => _conectando = true);
+    // Mientras se descargan los datos, el equipo ya figura como conectado y la
+    // pantalla puede quitar este formulario: todo lo que se necesite después de
+    // esperar se toma ahora, sin depender de que el formulario siga en pantalla.
+    final contenedor = ProviderScope.containerOf(context);
+    final alConectar = widget.alConectar;
+    final repositorio = ref.read(localRepositoryProvider);
     final cliente = ref.read(dioClientProvider);
+    final url = _urlController.text.trim();
+    final usuario = _usuarioController.text.trim();
+    final contrasena = _contrasenaController.text;
+    final hayDatosLocales = widget.hayDatosLocales;
+
+    setState(() => _conectando = true);
     cliente.cambiandoDeDatos = true;
     try {
-      await ref
-          .read(localRepositoryProvider)
-          .conectar(
-            servidorUrl: _urlController.text.trim(),
-            usuario: _usuarioController.text.trim(),
-            contrasena: _contrasenaController.text,
-            reemplazarDatosLocales: widget.hayDatosLocales,
-          );
-      ref.invalidate(estadoLocalProvider);
-      if (mounted) widget.alConectar();
+      await repositorio.conectar(
+        servidorUrl: url,
+        usuario: usuario,
+        contrasena: contrasena,
+        reemplazarDatosLocales: hayDatosLocales,
+      );
+      contenedor.invalidate(estadoLocalProvider);
+      // Cierra la sesión y muestra el inicio de sesión en cuanto todo salió bien.
+      alConectar();
     } catch (error) {
       if (mounted) context.mostrarError(mensajeDeError(error));
     } finally {
@@ -121,14 +132,10 @@ class _FormularioServidorState extends ConsumerState<FormularioServidor> {
                 (valor == null || valor.trim().isEmpty) ? 'Obligatorio' : null,
           ),
           const SizedBox(height: 16),
-          TextFormField(
-            controller: _contrasenaController,
-            obscureText: true,
-            onFieldSubmitted: (_) => _conectar(),
-            decoration: const InputDecoration(
-              labelText: 'Contraseña',
-              prefixIcon: Icon(Icons.lock_outline),
-            ),
+          CampoContrasena(
+            controlador: _contrasenaController,
+            etiqueta: 'Contraseña',
+            alEnviar: _conectar,
             validator: (valor) =>
                 (valor == null || valor.isEmpty) ? 'Obligatoria' : null,
           ),

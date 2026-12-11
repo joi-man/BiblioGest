@@ -5,10 +5,11 @@ import 'package:frontend/core/theme/modo_tema_provider.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
 import 'package:frontend/features/auth/presentation/widgets/dialogo_cambiar_contrasena.dart';
 
-enum _Accion { tema, contrasena, configuracion, salir }
-
 /// Botón de perfil con las opciones de la persona: tema, contraseña,
 /// configuración (solo administradores) y cerrar sesión.
+///
+/// Cambiar entre modo claro y oscuro no cierra el menú, para ver el resultado
+/// sin volver a abrirlo; las demás opciones sí lo cierran.
 class MenuPerfil extends ConsumerWidget {
   const MenuPerfil({super.key});
 
@@ -17,78 +18,63 @@ class MenuPerfil extends ConsumerWidget {
     final usuario = ref.watch(authProvider).value?.usuario;
     final esOscuro = ref.watch(modoTemaProvider) == ThemeMode.dark;
     final esAdmin = usuario?.rol == 'admin';
+    final textos = Theme.of(context).textTheme;
 
-    return PopupMenuButton<_Accion>(
-      tooltip: 'Perfil',
-      position: PopupMenuPosition.under,
-      icon: const CircleAvatar(
-        radius: 16,
-        child: Icon(Icons.person_outline, size: 20),
+    return MenuAnchor(
+      alignmentOffset: const Offset(0, 4),
+      builder: (context, controlador, _) => IconButton(
+        tooltip: 'Perfil',
+        icon: const CircleAvatar(
+          radius: 16,
+          child: Icon(Icons.person_outline, size: 20),
+        ),
+        onPressed: () =>
+            controlador.isOpen ? controlador.close() : controlador.open(),
       ),
-      onSelected: (accion) {
-        switch (accion) {
-          case _Accion.tema:
-            ref.read(modoTemaProvider.notifier).alternar();
-          case _Accion.contrasena:
-            cambiarContrasena(context);
-          case _Accion.configuracion:
-            context.go('/configuracion');
-          case _Accion.salir:
-            ref.read(authProvider.notifier).logout();
-            context.go('/login');
-        }
-      },
-      itemBuilder: (context) => [
+      menuChildren: [
         if (usuario != null) ...[
-          PopupMenuItem(
-            enabled: false,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '${usuario.nombre} ${usuario.apellido}',
-                  style: Theme.of(context).textTheme.titleSmall,
+                  style: textos.titleSmall,
                 ),
-                Text(
-                  usuario.username,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                Text(usuario.username, style: textos.bodySmall),
               ],
             ),
           ),
-          const PopupMenuDivider(),
+          const Divider(height: 1),
         ],
-        PopupMenuItem(
-          value: _Accion.tema,
-          child: ListTile(
-            leading: Icon(
-              esOscuro ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            ),
-            title: Text(esOscuro ? 'Modo claro' : 'Modo oscuro'),
+        MenuItemButton(
+          closeOnActivate: false,
+          leadingIcon: Icon(
+            esOscuro ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
           ),
+          onPressed: () => ref.read(modoTemaProvider.notifier).alternar(),
+          child: Text(esOscuro ? 'Modo claro' : 'Modo oscuro'),
         ),
-        const PopupMenuItem(
-          value: _Accion.contrasena,
-          child: ListTile(
-            leading: Icon(Icons.key_outlined),
-            title: Text('Cambiar contraseña'),
-          ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.key_outlined),
+          onPressed: () => cambiarContrasena(context),
+          child: const Text('Cambiar contraseña'),
         ),
         if (esAdmin)
-          const PopupMenuItem(
-            value: _Accion.configuracion,
-            child: ListTile(
-              leading: Icon(Icons.settings_outlined),
-              title: Text('Configuración'),
-            ),
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.go('/configuracion'),
+            child: const Text('Configuración'),
           ),
-        const PopupMenuDivider(),
-        const PopupMenuItem(
-          value: _Accion.salir,
-          child: ListTile(
-            leading: Icon(Icons.logout),
-            title: Text('Cerrar sesión'),
-          ),
+        const Divider(height: 1),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.logout),
+          onPressed: () {
+            ref.read(authProvider.notifier).logout();
+            context.go('/login');
+          },
+          child: const Text('Cerrar sesión'),
         ),
       ],
     );
