@@ -109,3 +109,31 @@ def test_el_listado_de_usuarios_marca_a_los_multados(cliente, estudiante, otro_e
     marcados = {f["username"]: f["multado"] for f in filas}
     assert marcados[estudiante.username] is True
     assert marcados[otro_estudiante.username] is False
+
+
+def test_la_vista_central_lista_solo_las_multas_vigentes_y_se_puede_filtrar(
+    cliente, estudiante, otro_estudiante, bibliotecario
+):
+    vigente = multar(cliente, bibliotecario, estudiante).json()
+    cerrada = multar(cliente, bibliotecario, otro_estudiante).json()
+    cliente.post(
+        f"/api/multas/{cerrada['id']}/cumplir", json={"resolucion": "pago_costo"},
+        headers=encabezados(bibliotecario),
+    )
+
+    solo_vigentes = cliente.get("/api/multas/", headers=encabezados(bibliotecario)).json()
+    assert [f["id"] for f in solo_vigentes["items"]] == [vigente["id"]]
+    assert solo_vigentes["items"][0]["username"] == estudiante.username
+    assert solo_vigentes["total"] == 1
+
+    cumplidas = cliente.get(
+        "/api/multas/", params={"vigentes": False, "estado": "cumplida"}, headers=encabezados(bibliotecario)
+    ).json()
+    assert [f["id"] for f in cumplidas["items"]] == [cerrada["id"]]
+
+    buscada = cliente.get("/api/multas/", params={"q": "luis", "vigentes": False}, headers=encabezados(bibliotecario)).json()
+    assert [f["id"] for f in buscada["items"]] == [cerrada["id"]]
+
+
+def test_un_estudiante_no_ve_la_vista_central(cliente, estudiante):
+    assert cliente.get("/api/multas/", headers=encabezados(estudiante)).status_code == 403

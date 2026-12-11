@@ -1,6 +1,7 @@
+from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core import reloj
@@ -9,11 +10,14 @@ from app.core.dependencias import obtener_usuario_actual, require_role
 from app.esquemas.multa import (
     MultaAnular,
     MultaCrear,
+    MultaConPersona,
     MultaCumplir,
     MultaRespuesta,
     ResumenMultas,
 )
+from app.esquemas.paginacion import Pagina
 from app.modelos.usuario import Usuario
+from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_pagina
 from app.servicios.prestamos import sancion_servicio
 
 router = APIRouter(prefix="/api/multas", tags=["Multas"])
@@ -32,6 +36,30 @@ def _resumen(db: Session, usuario_id: UUID) -> ResumenMultas:
         restriccion=sancion_servicio.restriccion(db, usuario_id),
         multas=[_respuesta(m) for m in sancion_servicio.listar(db, usuario_id)],
     )
+
+
+@router.get("/", response_model=Pagina[MultaConPersona])
+def listar_multas(
+    vigentes: bool = Query(True, description="Solo las que hoy impiden pedir materiales"),
+    estado: Optional[str] = Query(None, description="pendiente, cumplida o anulada (si vigentes=false)"),
+    q: Optional[str] = Query(None, description="Nombre, usuario o documento"),
+    paginacion: ParametrosPagina = Depends(parametros_pagina),
+    db: Session = Depends(obtener_db),
+    personal: Usuario = Depends(_personal),
+):
+    """Vista central: las multas de todas las personas."""
+    multas, total = sancion_servicio.buscar(
+        db, paginacion.pagina, paginacion.tamano, solo_vigentes=vigentes, estado=estado, texto=q
+    )
+    filas = []
+    for multa in multas:
+        fila = MultaConPersona.model_validate(multa)
+        fila.vigente = sancion_servicio.esta_vigente(multa, reloj.ahora_utc())
+        fila.persona = f"{multa.usuario.nombre} {multa.usuario.apellido}"
+        fila.username = multa.usuario.username
+        fila.numero_documento = multa.usuario.numero_documento
+        filas.append(fila)
+    return armar_pagina(filas, total, paginacion)
 
 
 @router.get("/mias", response_model=ResumenMultas)

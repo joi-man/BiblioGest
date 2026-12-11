@@ -11,6 +11,9 @@ class Multa {
     this.resolucion,
     this.observacionesResolucion,
     this.fechaCreacion,
+    this.persona,
+    this.username,
+    this.numeroDocumento,
   });
 
   final String id;
@@ -25,6 +28,11 @@ class Multa {
   final String? resolucion;
   final String? observacionesResolucion;
   final DateTime? fechaCreacion;
+
+  /// Solo en la vista central: a quién pertenece.
+  final String? persona;
+  final String? username;
+  final String? numeroDocumento;
 
   bool get esReposicion => tipo == 'reposicion';
 
@@ -55,6 +63,9 @@ class Multa {
     resolucion: json['resolucion'] as String?,
     observacionesResolucion: json['observaciones_resolucion'] as String?,
     fechaCreacion: _fecha(json['fecha_creacion']),
+    persona: json['persona'] as String?,
+    username: json['username'] as String?,
+    numeroDocumento: json['numero_documento'] as String?,
   );
 
   static DateTime? _fecha(Object? valor) =>

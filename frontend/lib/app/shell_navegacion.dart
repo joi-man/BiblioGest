@@ -68,6 +68,12 @@ const List<DestinoNavegacion> destinosPersonal = [
     iconoActivo: Icons.people,
   ),
   DestinoNavegacion(
+    ruta: '/multas',
+    etiqueta: 'Multas',
+    icono: Icons.gavel_outlined,
+    iconoActivo: Icons.gavel,
+  ),
+  DestinoNavegacion(
     ruta: '/categories',
     etiqueta: 'Categorías',
     icono: Icons.category_outlined,
@@ -130,6 +136,9 @@ class ShellNavegacion extends ConsumerWidget {
   /// Ancho a partir del cual se usa el menú lateral.
   static const double _anchoMinimoEscritorio = 900;
 
+  /// Altura bajo la cual el menú lateral muestra solo el texto del destino activo.
+  static const double _alturaMinimaConTextos = 900;
+
   /// Índice del destino cuya ruta coincide con la ubicación actual.
   int _indiceSeleccionado(
     BuildContext context,
@@ -174,7 +183,13 @@ class ShellNavegacion extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, restricciones) {
         if (restricciones.maxWidth >= _anchoMinimoEscritorio) {
-          return _conMenuLateral(context, destinos, indice);
+          // En ventanas bajas, solo el destino activo lleva texto: así caben todos.
+          return _conMenuLateral(
+            context,
+            destinos,
+            indice,
+            compacto: restricciones.maxHeight < _alturaMinimaConTextos,
+          );
         }
         return _conBarraInferior(context, destinos, indice);
       },
@@ -184,8 +199,9 @@ class ShellNavegacion extends ConsumerWidget {
   Widget _conMenuLateral(
     BuildContext context,
     List<DestinoNavegacion> destinos,
-    int indice,
-  ) {
+    int indice, {
+    bool compacto = false,
+  }) {
     final colores = context.colores;
 
     return Scaffold(
@@ -194,7 +210,9 @@ class ShellNavegacion extends ConsumerWidget {
           NavigationRail(
             selectedIndex: indice,
             onDestinationSelected: (i) => _alSeleccionar(context, destinos, i),
-            labelType: NavigationRailLabelType.all,
+            labelType: compacto
+                ? NavigationRailLabelType.selected
+                : NavigationRailLabelType.all,
             leading: Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(

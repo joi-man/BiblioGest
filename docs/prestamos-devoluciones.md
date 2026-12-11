@@ -105,7 +105,7 @@ Se validan al solicitar o registrar un préstamo directo (configurables, ver aba
 - La persona debe estar activa.
 - No puede tener préstamos vencidos (`BLOQUEAR_SI_HAY_VENCIDOS`): hasta que devuelva lo que ya prestó.
 - No puede tener una **multa vigente** (ver abajo).
-- No puede superar `MAX_PRESTAMOS_ACTIVOS` items entre pendientes, reservados y entregados.
+- No puede superar el **límite de materiales por persona** (3 por defecto) entre pendientes, reservados y entregados. Un administrador lo cambia en **Configuración → Materiales por persona** (de 1 a 20; se guarda en la base y vale para todos, en la web, la app y los equipos de escritorio sincronizados). `MAX_PRESTAMOS_ACTIVOS` es solo el valor inicial.
 - Cada material debe ser prestable y estar disponible.
 
 **Un estudiante solo puede solicitar libros y revistas.** El catálogo (`GET /api/materiales/`) le devuelve solo esos tipos y sin las unidades fuera de servicio, y `POST /api/solicitudes/` rechaza con 403 cualquier otro. Los equipos y medios los presta el personal (solicitud a su nombre o préstamo directo).
@@ -114,7 +114,7 @@ Dos personas no pueden reservar la misma unidad: al aprobar se bloquea la fila d
 
 ## Multas
 
-La institución resuelve las multas fuera del sistema (reponer el material o su costo, entregar uno nuevo, impedir otras gestiones como defender una tesis). **El sistema solo marca correctamente quién está multado y bloquea nuevos préstamos mientras lo esté.** Cada multa tiene un tipo:
+La institución resuelve las multas fuera del sistema (reponer el material o su costo, entregar uno nuevo). **El sistema solo marca correctamente quién está multado y bloquea nuevos préstamos mientras lo esté.** Cada multa tiene un tipo:
 
 | Tipo | Cuándo deja de bloquear |
 |---|---|
@@ -123,7 +123,8 @@ La institución resuelve las multas fuera del sistema (reponer el material o su 
 
 Estados: `pendiente` (vigente si la reposición no se cumplió o la suspensión no venció), `cumplida` y `anulada` (se registró por error o se perdonó; exige un motivo).
 
-- El personal las registra y resuelve en **Usuarios → Más acciones → Multas**. En el listado, quien tiene una vigente muestra la marca **Multado**.
+- **Vista central:** el menú **Multas** lista las de todas las personas (por defecto, solo las vigentes; también cumplidas, anuladas o todas), con búsqueda por nombre, usuario o documento, paginado y las acciones de cumplir y anular.
+- El personal también las registra y resuelve por persona en **Usuarios → Más acciones → Multas**. En el listado, quien tiene una vigente muestra la marca **Multado**.
 - Al recibir un material **perdido** o con **daño mayor**, el sistema crea sola una multa de reposición pendiente (el personal puede anularla).
 - Quien está multado recibe 409 con el motivo al pedir o reservar un material, y el estudiante ve un aviso en el catálogo. Las multas ya cumplidas, anuladas o vencidas quedan como historial.
 - Todo queda en la bitácora (`MULTA_CREADA`, `MULTA_CUMPLIDA`, `MULTA_ANULADA`) y se sincroniza como el resto de los datos.
@@ -151,7 +152,7 @@ Variables de entorno (en `backend/.env`):
 | Variable | Defecto | Descripción |
 |---|---|---|
 | `PLAZO_PRESTAMO_HORAS_DEFECTO` | `168` | Plazo si ni material ni categoría lo definen |
-| `MAX_PRESTAMOS_ACTIVOS` | `3` | Items simultáneos por persona |
+| `MAX_PRESTAMOS_ACTIVOS` | `3` | Valor inicial de los items simultáneos por persona (después se cambia en Configuración) |
 | `BLOQUEAR_SI_HAY_VENCIDOS` | `True` | Impide nuevas solicitudes con préstamos vencidos |
 | `HORAS_RETIRO_RESERVA` | `24` | Tiempo para retirar una reserva aprobada sin hora de retiro indicada |
 | `HORAS_GRACIA_RETIRO_PROGRAMADO` | `4` | Margen después de la hora de retiro que indicó el estudiante, antes de liberar la reserva |
@@ -179,6 +180,8 @@ Todas las rutas requieren sesión. Las de personal exigen rol `admin` o `bibliot
 | `GET /api/devoluciones/pendientes` | Personal | Préstamos con material por recibir (`q` opcional) |
 | `GET /api/reportes/{tipo}` y `/exportar` | Personal | Reportes `prestamos`, `vencidos` y `devoluciones` con filtros y exportación (ver [reportes.md](reportes.md)) |
 | `POST /api/devoluciones/{prestamo_id}` | Personal | Registra la devolución de uno o más items |
+| `GET /api/multas/` | Personal | Vista central, paginada: `vigentes` (por defecto sí), `estado`, `q` |
+| `GET` / `PUT /api/ajustes/prestamos` | Personal / admin | Ver / cambiar el límite de materiales por persona |
 | `GET /api/multas/mias` | Cualquier usuario | Sus multas y, si no puede pedir materiales, el motivo |
 | `GET /api/multas/usuario/{id}` | Personal | Multas de una persona |
 | `POST /api/multas/` | Personal | Registra una multa (`reposicion` o `suspension` con `dias`) |

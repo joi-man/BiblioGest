@@ -4,6 +4,7 @@ import 'package:frontend/core/utils/formato_fecha.dart';
 import 'package:frontend/features/core/widgets/ejecutar_accion.dart';
 import 'package:frontend/features/multas/data/multa.dart';
 import 'package:frontend/features/multas/data/multa_repository.dart';
+import 'package:frontend/features/multas/presentation/acciones_multa.dart';
 import 'package:frontend/features/multas/presentation/multas_provider.dart';
 
 /// Multas de una persona: ver su estado, registrar una nueva, cumplirla o anularla.
@@ -73,68 +74,10 @@ class _DialogoMultasState extends ConsumerState<_DialogoMultas> {
     );
   }
 
-  Future<void> _cumplir(Multa multa) async {
-    final resolucion = await _preguntarResolucion();
-    if (resolucion == null) return;
-    await _hacer(
-      () => ref
-          .read(multaRepositoryProvider)
-          .cumplir(multa.id, resolucion: resolucion),
-      'Multa cumplida',
-    );
-  }
-
-  Future<String?> _preguntarResolucion() {
-    return showDialog<String>(
-      context: context,
-      builder: (contexto) => SimpleDialog(
-        title: const Text('¿Cómo se cumplió?'),
-        children: [
-          for (final e in resolucionesMulta.entries)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(contexto, e.key),
-              child: Text(e.value),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _anular(Multa multa) async {
-    final controlador = TextEditingController();
-    final motivo = await showDialog<String>(
-      context: context,
-      builder: (contexto) => AlertDialog(
-        title: const Text('Anular multa'),
-        content: TextField(
-          controller: controlador,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Motivo (obligatorio)',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(contexto),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (controlador.text.trim().length >= 3) {
-                Navigator.pop(contexto, controlador.text.trim());
-              }
-            },
-            child: const Text('Anular'),
-          ),
-        ],
-      ),
-    );
-    controlador.dispose();
-    if (motivo == null) return;
-    await _hacer(
-      () => ref.read(multaRepositoryProvider).anular(multa.id, motivo: motivo),
-      'Multa anulada',
-    );
+  Future<void> _tras(Future<bool> accion) async {
+    if (!await accion) return;
+    ref.invalidate(multasDelUsuarioProvider(widget.usuarioId));
+    widget.alCambiar?.call();
   }
 
   @override
@@ -220,12 +163,12 @@ class _DialogoMultasState extends ConsumerState<_DialogoMultas> {
                   IconButton(
                     tooltip: 'Marcar como cumplida',
                     icon: const Icon(Icons.task_alt),
-                    onPressed: () => _cumplir(multa),
+                    onPressed: () => _tras(cumplirMulta(context, ref, multa)),
                   ),
                 IconButton(
                   tooltip: 'Anular',
                   icon: const Icon(Icons.block),
-                  onPressed: () => _anular(multa),
+                  onPressed: () => _tras(anularMulta(context, ref, multa)),
                 ),
               ],
             )

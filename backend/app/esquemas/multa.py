@@ -51,6 +51,14 @@ class MultaRespuesta(BaseModel):
     vigente: bool = False
 
 
+class MultaConPersona(MultaRespuesta):
+    """Una multa de la vista central, con quien la tiene."""
+
+    persona: str = ""
+    username: str = ""
+    numero_documento: str = ""
+
+
 class ResumenMultas(BaseModel):
     """Las multas de una persona y, si no puede pedir materiales, por que."""
 
