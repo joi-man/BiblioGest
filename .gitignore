@@ -10,6 +10,7 @@ docs/*
 !docs/app-movil.md
 !docs/iconos.md
 !docs/reportes.md
+!docs/propuesta-local-y-red.md
 !docs/despliegue.md
 !docs/versionado.md
 !docs/autores-y-ejemplares.md
