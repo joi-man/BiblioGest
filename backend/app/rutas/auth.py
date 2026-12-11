@@ -91,6 +91,13 @@ def login(
     if _bloqueo_login.segundos_restantes(clave):
         raise _error_bloqueado(_bloqueo_login.segundos_restantes(clave))
 
+    if es_modo_local():
+        # Con servidor configurado, este es el momento de sincronizar: asi el equipo valida
+        # con usuarios y contrasenas al dia, y rechaza a quien el servidor ya no reconoce.
+        servicio_local.consultar_servidor_al_iniciar_sesion(
+            db, motor, datos.correo_o_usuario, datos.contrasena
+        )
+
     usuario = auth_servicio.autenticar_usuario(
         db=db,
         correo_o_usuario=datos.correo_o_usuario,

@@ -2,7 +2,7 @@
 from typing import Any, Dict, Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import reloj
@@ -17,7 +17,12 @@ from app.sync.cliente_central import (
     ErrorServidor,
     ErrorSinConexion,
 )
-from app.sync.motor import MotorSincronizacion, contar_pendientes
+from app.sync.motor import (
+    MotorSincronizacion,
+    SincronizacionEnCurso,
+    SinSesionCentral,
+    contar_pendientes,
+)
 from app.sync.tablas import PERSONAL, TABLAS
 
 
@@ -41,6 +46,7 @@ def estado(db: Session, motor: MotorSincronizacion) -> Dict[str, Any]:
         "requiere_inicio_de_sesion": (
             estado_local.servidor_url(db) is not None and motor.credenciales.obtener() is None
         ),
+        "sesion_rechazada": motor.credenciales.motivo_rechazo,
     }
 
 
@@ -129,6 +135,69 @@ def desconectar_servidor(db: Session, motor: MotorSincronizacion) -> None:
     estado_local.borrar_cursores(db)
     motor.credenciales.olvidar()
     motor.conectado = None
+
+
+def consultar_servidor_al_iniciar_sesion(
+    db: Session, motor: MotorSincronizacion, identificador: str, contrasena: str
+) -> None:
+    """Antes de validar en el equipo, pregunta al servidor y trae sus novedades.
+
+    - El servidor acepta: se recuerdan las credenciales y se sincroniza, asi que usuarios
+      nuevos y contrasenas cambiadas llegan antes de validar la copia local.
+    - El servidor rechaza (usuario eliminado o contrasena cambiada): no se entra con la
+      copia local, que esta desactualizada. Excepcion: un usuario creado en este equipo
+      que aun no se envio, que el servidor todavia no conoce.
+    - Sin conexion u otro fallo: se sigue con la copia local para poder trabajar sin red.
+    """
+    url = estado_local.servidor_url(db)
+    if not url:
+        return
+
+    cliente = motor.crear_cliente(url)
+    try:
+        datos_usuario = cliente.iniciar_sesion(identificador, contrasena)
+        motor.conectado = True
+    except ErrorCredenciales:
+        motor.credenciales.olvidar()
+        if _es_usuario_sin_enviar(db, identificador):
+            return
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "El servidor no reconoce este usuario o contraseña (pudo eliminarse o cambiar su "
+            "contraseña). Usa tus datos actuales o consulta a un administrador.",
+        )
+    except ErrorSinConexion:
+        motor.conectado = False
+        return
+    except ErrorServidor as error:
+        if error.codigo == status.HTTP_403_FORBIDDEN:  # cuenta suspendida en el servidor
+            motor.credenciales.olvidar()
+            raise HTTPException(status.HTTP_403_FORBIDDEN, str(error).split(": ", 1)[-1])
+        return
+    finally:
+        cliente.cerrar()
+
+    if datos_usuario["rol"] not in PERSONAL:
+        return
+    motor.credenciales.recordar(identificador, contrasena)
+    try:
+        motor.sincronizar()
+    except (SincronizacionEnCurso, SinSesionCentral, ErrorSinConexion, ErrorCredenciales, ErrorServidor):
+        pass  # el motor deja el motivo en el estado; el inicio de sesion sigue con la copia local
+
+
+def _es_usuario_sin_enviar(db: Session, identificador: str) -> bool:
+    """True si el usuario existe solo en este equipo y su alta aun no llego al servidor."""
+    usuario = db.execute(
+        select(Usuario).where(
+            or_(
+                func.lower(Usuario.correo_electronico) == identificador.strip().lower(),
+                Usuario.username == identificador,
+            ),
+            Usuario.eliminado == False,  # noqa: E712
+        )
+    ).scalars().first()
+    return usuario is not None and ("usuarios", str(usuario.id)) in estado_local.claves_sin_sincronizar(db)
 
 
 def recordar_inicio_de_sesion(

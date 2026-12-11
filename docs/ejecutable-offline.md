@@ -18,6 +18,17 @@ Un administrador puede cambiar de modo después desde **Sincronización** (menú
 
 Si en cualquier momento el servidor rechaza la sesión (token vencido o usuario inexistente), la aplicación vuelve sola al inicio de sesión con un aviso, en vez de quedarse con pantallas que no cargan.
 
+### Usuarios y contraseñas con un servidor configurado
+
+El equipo no se fía de su copia local de los usuarios cuando hay servidor: la actualiza al iniciar sesión y vigila la sesión abierta.
+
+- **Al iniciar sesión** el equipo pregunta primero al servidor y, si lo acepta, **sincroniza antes de validar** en local. Así una contraseña cambiada o un usuario creado en la web ya valen en el equipo en ese mismo inicio de sesión.
+- **Si el servidor rechaza** al usuario (eliminado, o con otra contraseña) no se entra con la copia local, que está desactualizada: responde 401 «El servidor no reconoce este usuario o contraseña…». Una cuenta suspendida responde 403 con el motivo. La única excepción es un usuario creado en este mismo equipo que todavía no se envió.
+- **Sin conexión** (o con el servidor caído) se valida con la copia local, para poder trabajar sin red.
+- **Con la sesión abierta**, si desde la web se elimina o suspende al usuario (o se le cambia la contraseña), la siguiente ronda de sincronización —cada 30 s— lo detecta, el equipo olvida las credenciales (no reintenta con datos inválidos: cada intento fallido contaría para el bloqueo de la cuenta en el servidor) y la aplicación **cierra la sesión sola** y muestra el inicio de sesión con un aviso, aunque la ventana esté minimizada o la persona no toque nada. Al volver a la ventana ya está el login, no la pantalla donde se quedó.
+
+Cómo se señala: `GET /api/local/estado` incluye `sesion_rechazada` (el motivo, o `null`); el frontend lo consulta cada 8 s (`GuardiaSesionServidor`, `frontend/lib/features/auth/presentation/widgets/guardia_sesion_servidor.dart`). Se borra al iniciar sesión de nuevo. Desde que se elimina al usuario hasta que se cierra la sesión pasan como máximo unos 40 s (30 s de ciclo + 8 s de consulta).
+
 ## Cómo funciona
 
 ```
@@ -39,7 +50,7 @@ Si en cualquier momento el servidor rechaza la sesión (token vencido o usuario 
 2. **Versiones.** Las 6 tablas replicadas (usuarios, categorías, materiales, préstamos, items y devoluciones) tienen `version`, que sube con cada cambio, y `fecha_actualizacion`. Un cambio local viaja con la versión sobre la que se basó.
 3. **Envío.** Cada lote se aplica en el servidor **completo o no se aplica**. Se acepta solo si todas las filas siguen en la versión esperada. Es idempotente (un reintento no duplica) y respeta los permisos por rol (por ejemplo, solo un administrador puede enviar cambios de usuarios o categorías).
 4. **Descarga.** Después se bajan los cambios del servidor por `fecha_actualizacion` (con un margen de 5 min para no perder escrituras en vuelo). Una fila con cambios locales sin aceptar **no se pisa**.
-5. **Cuándo.** Solo cada 30 s mientras el programa está abierto y hay alguien con sesión iniciada, o al pulsar "Sincronizar ahora". Las credenciales para hablar con el servidor son las de quien inició sesión y viven **solo en memoria**.
+5. **Cuándo.** Al iniciar sesión, luego cada 30 s mientras el programa está abierto y hay alguien con sesión iniciada, o al pulsar "Sincronizar ahora". Las credenciales para hablar con el servidor son las de quien inició sesión y viven **solo en memoria**. Si el servidor deja de aceptarlas, se olvidan y la sesión se cierra (ver arriba).
 
 ### Conflictos
 
@@ -109,6 +120,6 @@ docker compose exec backend python -m alembic upgrade head   # agrega version/fe
 
 ## Pruebas
 
-- Backend: `backend/tests/test_sincronizacion.py` (captura, envío, descarga, conflictos, permisos, idempotencia, sin conexión) y `test_equipo_local.py` (configuración, conexión a un servidor, modo solo local).
-- Frontend: `frontend/test/modo_local_test.dart`; `backend_local_test.dart` prueba el arranque del backend real si se define `BACKEND_LOCAL_EXE`.
+- Backend: `backend/tests/test_sincronizacion.py` (captura, envío, descarga, conflictos, permisos, idempotencia, sin conexión) y `test_equipo_local.py` (configuración, conexión a un servidor, modo solo local, inicio de sesión que sincroniza, usuario eliminado o suspendido).
+- Frontend: `frontend/test/modo_local_test.dart` y `guardia_sesion_servidor_test.dart` (cierre de sesión cuando el servidor rechaza al usuario); `backend_local_test.dart` prueba el arranque del backend real si se define `BACKEND_LOCAL_EXE`.
 - Verificado a mano contra PostgreSQL real: edición y préstamo con el servidor detenido, y sincronización al volver.

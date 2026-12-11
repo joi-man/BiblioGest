@@ -16,6 +16,10 @@ class ErrorCredenciales(Exception):
 class ErrorServidor(Exception):
     """El servidor respondio con un error."""
 
+    def __init__(self, mensaje: str = "", codigo: Optional[int] = None):
+        super().__init__(mensaje)
+        self.codigo = codigo  # codigo HTTP, si el error vino de una respuesta
+
 
 class ErrorDireccionIncorrecta(ErrorServidor):
     """La direccion responde, pero no es el servidor de BiblioGest (por ejemplo, la pagina web)."""
@@ -61,7 +65,7 @@ class ClienteCentral:
             )
         if respuesta.status_code >= 400:
             detalle = _detalle(respuesta)
-            raise ErrorServidor(f"{respuesta.status_code}: {detalle}")
+            raise ErrorServidor(f"{respuesta.status_code}: {detalle}", codigo=respuesta.status_code)
         return respuesta
 
     def hay_conexion(self) -> bool:

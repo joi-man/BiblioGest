@@ -45,7 +45,10 @@ Future<void> _abrirApp(
     overrides: [
       preferenciasProvider.overrideWithValue(preferencias),
       ...sinActualizaciones,
-      if (estado != null) estadoLocalProvider.overrideWith((ref) => Stream.value(estado)),
+      // Sin estado de prueba no se consulta el backend: el provider real deja un temporizador vivo.
+      estadoLocalProvider.overrideWith(
+        (ref) => estado != null ? Stream.value(estado) : const Stream<EstadoLocal>.empty(),
+      ),
       conflictosProvider.overrideWith((ref) async => conflictos),
     ],
     child: const BiblioGestApp(),
@@ -88,6 +91,7 @@ void main() {
         'ultima_sincronizacion': '2026-10-11T14:36:09.907299',
         'ultimo_error': null,
         'requiere_inicio_de_sesion': false,
+        'sesion_rechazada': null,
       });
 
       expect(estado.tieneServidor, isTrue);
@@ -95,6 +99,7 @@ void main() {
       expect(estado.pendientes, 3);
       expect(estado.ultimaSincronizacion!.isUtc, isTrue);
       expect(estado.ultimaSincronizacion!.hour, 14);
+      expect(estado.sesionRechazada, isNull);
     });
 
     test('un equipo sin servidor trabaja solo', () {
