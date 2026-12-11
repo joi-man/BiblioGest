@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frontend/core/network/dio_client.dart';
 import 'package:frontend/core/network/mensaje_error.dart';
 import 'package:frontend/features/core/widgets/alertas.dart';
 import 'package:frontend/features/core/widgets/confirmacion.dart';
@@ -46,6 +47,8 @@ class _FormularioServidorState extends ConsumerState<FormularioServidor> {
     if (widget.hayDatosLocales && !await _confirmarReemplazo()) return;
 
     setState(() => _conectando = true);
+    final cliente = ref.read(dioClientProvider);
+    cliente.cambiandoDeDatos = true;
     try {
       await ref
           .read(localRepositoryProvider)
@@ -60,6 +63,7 @@ class _FormularioServidorState extends ConsumerState<FormularioServidor> {
     } catch (error) {
       if (mounted) context.mostrarError(mensajeDeError(error));
     } finally {
+      cliente.cambiandoDeDatos = false;
       if (mounted) setState(() => _conectando = false);
     }
   }

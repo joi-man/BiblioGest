@@ -73,7 +73,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Cambiar contraseña'));
     await tester.pump();
     expect(find.text('Escribe tu contraseña actual'), findsOneWidget);
-    expect(find.text('Debe tener al menos 6 caracteres'), findsOneWidget);
+    expect(find.text('Falta: al menos 8 caracteres'), findsOneWidget);
 
     await _escribir(tester, actual: 'ClaveVieja1', nueva: 'ClaveVieja1', repetida: 'ClaveVieja1');
     await tester.tap(find.widgetWithText(FilledButton, 'Cambiar contraseña'));

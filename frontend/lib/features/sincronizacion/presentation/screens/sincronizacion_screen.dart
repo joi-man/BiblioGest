@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frontend/core/network/dio_client.dart';
 import 'package:go_router/go_router.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
 import 'package:frontend/app/auth_state.dart';
@@ -14,7 +15,7 @@ import 'package:frontend/features/sincronizacion/data/models/estado_local.dart';
 import 'package:frontend/features/sincronizacion/data/repositories/local_repository.dart';
 import 'package:frontend/features/sincronizacion/presentation/providers/estado_local_provider.dart';
 import 'package:frontend/features/sincronizacion/presentation/widgets/dialogo_desconectar.dart';
-import 'package:frontend/features/sincronizacion/presentation/widgets/tarjeta_copias.dart';
+import 'package:frontend/features/sincronizacion/presentation/widgets/pestana_copias.dart';
 import 'package:frontend/features/sincronizacion/presentation/widgets/formulario_servidor.dart';
 import 'package:frontend/features/sincronizacion/presentation/widgets/lista_conflictos.dart';
 import 'package:frontend/features/sincronizacion/presentation/widgets/tarjeta_estado_sincronizacion.dart';
@@ -65,21 +66,29 @@ class _SincronizacionScreenState extends ConsumerState<SincronizacionScreen> {
     );
     if (volverALocales == null || !mounted) return;
 
-    final exito = await ejecutarAccion(
-      context,
-      () => ref
-          .read(localRepositoryProvider)
-          .desconectar(volverALocales: volverALocales),
-      exito: 'El equipo trabaja ahora por su cuenta',
-    );
-    if (!exito || !mounted) return;
-    ref.invalidate(estadoLocalProvider);
-    ref.invalidate(copiasProvider);
-    // Con los datos locales vuelven sus usuarios: hay que entrar con uno de ellos.
-    if (volverALocales) {
-      _volverAlLogin(
-        'El equipo volvió a sus datos locales. Inicia sesión con tu usuario de este equipo.',
+    // Al volver a los datos locales la sesión actual deja de valer a propósito.
+    final cliente = ref.read(dioClientProvider);
+    cliente.cambiandoDeDatos = volverALocales;
+    final bool exito;
+    try {
+      exito = await ejecutarAccion(
+        context,
+        () => ref
+            .read(localRepositoryProvider)
+            .desconectar(volverALocales: volverALocales),
+        exito: 'El equipo trabaja ahora por su cuenta',
       );
+      if (!exito || !mounted) return;
+      ref.invalidate(estadoLocalProvider);
+      ref.invalidate(copiasProvider);
+      // Con los datos locales vuelven sus usuarios: hay que entrar con uno de ellos.
+      if (volverALocales) {
+        _volverAlLogin(
+          'El equipo volvió a sus datos locales. Inicia sesión con tu usuario de este equipo.',
+        );
+      }
+    } finally {
+      cliente.cambiandoDeDatos = false;
     }
   }
 
@@ -94,35 +103,67 @@ class _SincronizacionScreenState extends ConsumerState<SincronizacionScreen> {
     final estado = ref.watch(estadoLocalProvider);
     final tieneServidor = estado.valueOrNull?.tieneServidor ?? false;
 
-    return Scaffold(
-      body: Column(
-        children: [
-          EncabezadoPagina(
-            titulo: 'Sincronización',
-            subtitulo: 'Estado de este equipo y su servidor',
-            acciones: [
-              if (tieneServidor)
-                FilledButton.icon(
-                  onPressed: _sincronizando ? null : _sincronizarAhora,
-                  icon: _sincronizando
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.sync),
-                  label: const Text('Sincronizar ahora'),
-                ),
-            ],
+    final esAdmin = authStateNotifier.rol == 'admin';
+
+    final estadoDelEquipo = ValorAsincrono(
+      valor: estado,
+      alReintentar: () => ref.invalidate(estadoLocalProvider),
+      construir: _contenido,
+    );
+
+    final encabezado = EncabezadoPagina(
+      titulo: 'Sincronización',
+      subtitulo: 'Estado de este equipo y su servidor',
+      acciones: [
+        if (tieneServidor)
+          FilledButton.icon(
+            onPressed: _sincronizando ? null : _sincronizarAhora,
+            icon: _sincronizando
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.sync),
+            label: const Text('Sincronizar ahora'),
           ),
-          Expanded(
-            child: ValorAsincrono(
-              valor: estado,
-              alReintentar: () => ref.invalidate(estadoLocalProvider),
-              construir: _contenido,
+      ],
+    );
+
+    // Las copias las administra solo un administrador, en su propia pestaña.
+    if (!esAdmin) {
+      return Scaffold(
+        body: Column(children: [encabezado, Expanded(child: estadoDelEquipo)]),
+      );
+    }
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        body: Column(
+          children: [
+            encabezado,
+            const TabBar(
+              tabs: [
+                Tab(text: 'Estado'),
+                Tab(text: 'Copias'),
+              ],
             ),
-          ),
-        ],
+            Expanded(
+              child: TabBarView(
+                children: [
+                  estadoDelEquipo,
+                  PestanaCopias(
+                    conectado: tieneServidor,
+                    alRestaurar: () => _volverAlLogin(
+                      'Copia restaurada. Inicia sesión con un usuario de esos datos.',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -144,13 +185,6 @@ class _SincronizacionScreenState extends ConsumerState<SincronizacionScreen> {
         if (esAdmin) ...[
           const SizedBox(height: 24),
           _seccionServidor(estado),
-          const SizedBox(height: 24),
-          TarjetaCopias(
-            conectado: estado.tieneServidor,
-            alRestaurar: () => _volverAlLogin(
-              'Copia restaurada. Inicia sesión con un usuario de esos datos.',
-            ),
-          ),
         ],
       ],
     );

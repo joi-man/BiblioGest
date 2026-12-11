@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/features/core/politica_contrasena.dart';
+import 'package:frontend/features/core/widgets/campo_contrasena.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/network/mensaje_error.dart';
 import 'package:frontend/features/core/widgets/alertas.dart';
@@ -110,21 +112,16 @@ class _FormularioAdministradorLocalState
             teclado: TextInputType.emailAddress,
           ),
           const SizedBox(height: 12),
-          TextFormField(
-            controller: _contrasena,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'Contraseña'),
-            validator: (valor) => (valor == null || valor.length < 6)
-                ? 'Mínimo 6 caracteres'
-                : null,
+          CampoContrasena(
+            controlador: _contrasena,
+            etiqueta: 'Contraseña',
+            mostrarRequisitos: true,
+            validator: validarContrasenaNueva,
           ),
           const SizedBox(height: 12),
-          TextFormField(
-            controller: _confirmar,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Repite la contraseña',
-            ),
+          CampoContrasena(
+            controlador: _confirmar,
+            etiqueta: 'Repite la contraseña',
             validator: (valor) => valor != _contrasena.text
                 ? 'Las contraseñas no coinciden'
                 : null,

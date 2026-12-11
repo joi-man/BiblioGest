@@ -37,7 +37,7 @@ Los logs del servidor muestran el resultado de cada envío: `Correo enviado a ..
 | POST | `/api/auth/olvide-contrasena` | `{ "correo": "..." }` | `200` con el mismo mensaje exista o no el correo; `429` al cuarto pedido en 15 minutos |
 | POST | `/api/auth/restablecer-contrasena` | `{ "correo", "codigo", "nueva_contrasena" }` | `200` si es correcto; `400` "Código inválido o expirado"; `429` si el código quedó bloqueado |
 
-Validaciones: `codigo` son exactamente 6 dígitos; `nueva_contrasena` mínimo 6 caracteres.
+Validaciones: `codigo` son exactamente 6 dígitos; `nueva_contrasena` debe cumplir la [política de contraseñas](docs/seguridad-de-acceso.md#política-de-contraseñas).
 
 ## Correo sin distinguir mayúsculas
 
@@ -166,7 +166,7 @@ Distinto de recuperarla: es para quien **sabe** su contraseña y quiere cambiarl
 
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
-| POST | `/api/auth/cambiar-contrasena` | `{ "contrasena_actual", "nueva_contrasena" }` (requiere sesión) | `200` si se cambió; `400` si la actual no es correcta o la nueva es igual; `422` si la nueva tiene menos de 6 caracteres; `429` tras 10 intentos en 15 minutos |
+| POST | `/api/auth/cambiar-contrasena` | `{ "contrasena_actual", "nueva_contrasena" }` (requiere sesión) | `200` si se cambió; `400` si la actual no es correcta o la nueva es igual; `422` si la nueva no cumple la política de contraseñas; `429` tras 10 intentos en 15 minutos |
 
 - Siempre se comprueba la contraseña actual (una sesión abierta en un teléfono ajeno no basta para cambiarla).
 - Se registra en la bitácora como `PASSWORD_CHANGE`.
