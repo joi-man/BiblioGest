@@ -1,6 +1,6 @@
 """Esquemas de la API propia del ejecutable de escritorio."""
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
@@ -52,3 +52,35 @@ class ConflictoRespuesta(BaseModel):
     creado_en: datetime
     descripcion: str
     mensaje: Optional[str]
+
+
+class Desconectar(BaseModel):
+    # False: seguir con los datos bajados del servidor. True: volver a los de antes de conectar.
+    volver_a_locales: bool = False
+
+
+class CopiaRespuesta(BaseModel):
+    id: str
+    creada_en: str
+    motivo: str
+    conectado: bool
+    usuarios: int
+    materiales: int
+    prestamos: int
+
+
+class CopiasRespuesta(BaseModel):
+    copias: List[CopiaRespuesta]
+    copia_local_previa: Optional[str]  # id de los datos propios de antes de conectar
+
+
+class ExportarCopia(BaseModel):
+    destino: str = Field(min_length=1)
+
+
+class ImportarCopia(BaseModel):
+    ruta: str = Field(min_length=1)
+
+
+class AjustesLocales(BaseModel):
+    copia_cada_horas: int = Field(ge=0, le=720)  # 0 = sin copias periodicas

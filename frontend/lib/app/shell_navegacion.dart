@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'actualizador_personal.dart';
+import 'auth_state.dart';
 import '../core/local/modo_local.dart';
 import '../core/platform/plataforma.dart';
 import '../core/theme/colores_app.dart';
@@ -206,18 +207,30 @@ class ShellNavegacion extends ConsumerWidget {
                 ).textTheme.titleMedium?.copyWith(color: colores.acento),
               ),
             ),
-            trailing: const Expanded(
+            trailing: Expanded(
               child: Align(
                 alignment: Alignment.bottomCenter,
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.only(bottom: 16),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IndicadorConexion(),
-                      BotonModoTema(),
-                      BotonCambiarContrasena(),
-                      BotonCerrarSesion(),
+                      const IndicadorConexion(),
+                      // En una fila para que el menú no crezca en altura.
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const BotonModoTema(),
+                          if (authStateNotifier.rol == 'admin')
+                            IconButton(
+                              tooltip: 'Configuración',
+                              icon: const Icon(Icons.settings_outlined),
+                              onPressed: () => context.go('/configuracion'),
+                            ),
+                        ],
+                      ),
+                      const BotonCambiarContrasena(),
+                      const BotonCerrarSesion(),
                     ],
                   ),
                 ),

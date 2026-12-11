@@ -24,9 +24,10 @@ El botón **Cerrar sesión** (menú lateral, o *Perfil* en el móvil) borra el t
 
 ## Bloqueo por inactividad
 
-- Tras **10 minutos** sin tocar la pantalla, mover el puntero, desplazarse ni pulsar teclas, la sesión se **cierra** y se vuelve al inicio de sesión con el aviso «Tu sesión se bloqueó por inactividad. Inicia sesión de nuevo para continuar.».
+- Tras **10 minutos** (valor por defecto) sin tocar la pantalla, mover el puntero, desplazarse ni pulsar teclas, la sesión se **cierra** y se vuelve al inicio de sesión con el aviso «Tu sesión se bloqueó por inactividad. Inicia sesión de nuevo para continuar.».
 - Para retomar hay que autenticarse otra vez: el token se borra del equipo.
-- Se puede cambiar al compilar: `--dart-define=INACTIVIDAD_MINUTOS=1` (útil para una demostración).
+- El administrador elige el tiempo en **Configuración** (icono de engranaje del menú lateral, web y escritorio): 1, 5, 10, 15, 30 o 60 minutos. El ajuste vale para ese equipo o navegador.
+- El valor inicial se puede cambiar al compilar: `--dart-define=INACTIVIDAD_MINUTOS=1`.
 - Es independiente de la vigencia del token (60 minutos) y de la sesión guardada del navegador (55 minutos).
 - Implementación: `frontend/lib/features/auth/presentation/widgets/guardia_inactividad.dart`.
 

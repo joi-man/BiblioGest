@@ -67,12 +67,13 @@ class _FormularioServidorState extends ConsumerState<FormularioServidor> {
   Future<bool> _confirmarReemplazo() {
     return confirmarAccion(
       context,
-      titulo: 'Reemplazar los datos de este equipo',
+      titulo: 'Conectar con el servidor',
       mensaje:
-          'Este equipo ya tiene información propia. Al conectarlo con el '
-          'servidor se reemplazará por la del servidor y tendrás que iniciar sesión de nuevo '
+          'Se guardará una copia de los datos de este equipo y se mostrarán los '
+          'del servidor. Tus datos locales no se envían a internet y podrás '
+          'recuperarlos al desconectarte. Tendrás que iniciar sesión de nuevo '
           'con una cuenta del servidor. ¿Continuar?',
-      etiquetaConfirmar: 'Reemplazar',
+      etiquetaConfirmar: 'Conectar',
     );
   }
 
@@ -106,7 +107,10 @@ class _FormularioServidorState extends ConsumerState<FormularioServidor> {
           TextFormField(
             controller: _usuarioController,
             decoration: const InputDecoration(
-              labelText: 'Usuario o correo del personal',
+              labelText: 'Usuario o correo del servidor',
+              helperText:
+                  'Una cuenta del personal en el servidor, no la de este equipo.',
+              helperMaxLines: 2,
               prefixIcon: Icon(Icons.person_outline),
             ),
             validator: (valor) =>

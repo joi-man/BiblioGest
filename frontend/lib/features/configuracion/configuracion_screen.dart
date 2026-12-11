@@ -1,0 +1,165 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frontend/core/local/modo_local.dart';
+import 'package:frontend/features/configuracion/inactividad_provider.dart';
+import 'package:frontend/features/core/widgets/ejecutar_accion.dart';
+import 'package:frontend/features/core/widgets/encabezado_pagina.dart';
+import 'package:frontend/features/sincronizacion/data/repositories/local_repository.dart';
+import 'package:frontend/features/sincronizacion/presentation/providers/estado_local_provider.dart';
+
+const _minutosPosibles = [1, 5, 10, 15, 30, 60];
+const _horasPosibles = [0, 1, 3, 6, 12, 24, 48, 168];
+
+String _textoMinutos(int m) => m == 1 ? '1 minuto' : '$m minutos';
+
+String _textoHoras(int h) => switch (h) {
+  0 => 'Nunca',
+  1 => 'Cada hora',
+  24 => 'Una vez al día',
+  168 => 'Una vez por semana',
+  _ => 'Cada $h horas',
+};
+
+/// Ajustes del administrador: cierre por inactividad y copias automáticas.
+class ConfiguracionScreen extends ConsumerWidget {
+  const ConfiguracionScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      body: Column(
+        children: [
+          const EncabezadoPagina(
+            titulo: 'Configuración',
+            subtitulo: 'Ajustes de este equipo',
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                _Ajuste(
+                  titulo: 'Cierre por inactividad',
+                  explicacion:
+                      'Tiempo sin usar la aplicación tras el cual se cierra la sesión.',
+                  selector: _Selector(
+                    etiqueta: 'Cerrar sesión tras',
+                    valor: ref.watch(inactividadProvider),
+                    opciones: _minutosPosibles,
+                    texto: _textoMinutos,
+                    alElegir: ref.read(inactividadProvider.notifier).elegir,
+                  ),
+                ),
+                // Las copias existen solo en el ejecutable de escritorio.
+                if (ref.watch(modoLocalProvider)) ...[
+                  const SizedBox(height: 24),
+                  const _AjusteCopias(),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AjusteCopias extends ConsumerWidget {
+  const _AjusteCopias();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return _Ajuste(
+      titulo: 'Copias automáticas',
+      explicacion:
+          'Cada cuánto se guarda una copia mientras el programa está abierto. '
+          'Las copias se ven en Sincronización.',
+      selector: ref
+          .watch(horasEntreCopiasProvider)
+          .when(
+            loading: () => const LinearProgressIndicator(),
+            error: (_, _) => const Text('No se pudo cargar este ajuste.'),
+            data: (horas) => _Selector(
+              etiqueta: 'Guardar una copia',
+              valor: horas,
+              opciones: _horasPosibles,
+              texto: _textoHoras,
+              alElegir: (nuevas) async {
+                await ejecutarAccion(
+                  context,
+                  () => ref
+                      .read(localRepositoryProvider)
+                      .guardarHorasEntreCopias(nuevas),
+                  exito: 'Ajuste guardado',
+                );
+                ref.invalidate(horasEntreCopiasProvider);
+              },
+            ),
+          ),
+    );
+  }
+}
+
+class _Ajuste extends StatelessWidget {
+  const _Ajuste({
+    required this.titulo,
+    required this.explicacion,
+    required this.selector,
+  });
+
+  final String titulo;
+  final String explicacion;
+  final Widget selector;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(titulo, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(explicacion),
+            const SizedBox(height: 16),
+            SizedBox(width: 280, child: selector),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Selector extends StatelessWidget {
+  const _Selector({
+    required this.etiqueta,
+    required this.valor,
+    required this.opciones,
+    required this.texto,
+    required this.alElegir,
+  });
+
+  final String etiqueta;
+  final int valor;
+  final List<int> opciones;
+  final String Function(int) texto;
+  final ValueChanged<int> alElegir;
+
+  @override
+  Widget build(BuildContext context) {
+    // Un valor puesto por fuera de la lista también debe poder mostrarse.
+    final todas = {...opciones, valor}.toList()..sort();
+    return DropdownButtonFormField<int>(
+      value: valor,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: etiqueta),
+      items: [
+        for (final o in todas)
+          DropdownMenuItem(value: o, child: Text(texto(o))),
+      ],
+      onChanged: (v) {
+        if (v != null) alElegir(v);
+      },
+    );
+  }
+}

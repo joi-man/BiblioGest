@@ -4,15 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/app/auth_state.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
-
-/// Minutos sin tocar la pantalla ni el teclado tras los cuales se bloquea la sesión.
-///
-/// Se puede cambiar al compilar (`--dart-define=INACTIVIDAD_MINUTOS=1`), por ejemplo
-/// para una demostración.
-const minutosInactividad = int.fromEnvironment(
-  'INACTIVIDAD_MINUTOS',
-  defaultValue: 10,
-);
+import 'package:frontend/features/configuracion/inactividad_provider.dart';
 
 /// Bloquea la sesión cuando la persona deja de usar la aplicación.
 ///
@@ -24,15 +16,15 @@ class GuardiaInactividad extends ConsumerStatefulWidget {
   const GuardiaInactividad({
     super.key,
     required this.child,
-    this.limite = const Duration(minutes: minutosInactividad),
+    this.limite,
     this.revision = const Duration(seconds: 5),
     this.ahora = DateTime.now,
   });
 
   final Widget child;
 
-  /// Inactividad que provoca el bloqueo.
-  final Duration limite;
+  /// Inactividad que provoca el bloqueo. Sin valor, la elegida en Configuración.
+  final Duration? limite;
 
   /// Cada cuánto se comprueba si ya se cumplió el [limite].
   final Duration revision;
@@ -65,7 +57,9 @@ class _GuardiaInactividadState extends ConsumerState<GuardiaInactividad> {
 
   void _revisar() {
     if (!mounted || ref.read(authProvider).value == null) return;
-    if (widget.ahora().difference(_ultimaActividad) < widget.limite) return;
+    final limite =
+        widget.limite ?? Duration(minutes: ref.read(inactividadProvider));
+    if (widget.ahora().difference(_ultimaActividad) < limite) return;
 
     authStateNotifier.avisoAlLogin =
         'Tu sesión se bloqueó por inactividad. Inicia sesión de nuevo para continuar.';

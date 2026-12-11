@@ -6,13 +6,15 @@ import 'package:frontend/app/auth_state.dart';
 import 'package:frontend/core/network/mensaje_error.dart';
 import 'package:frontend/features/actualizaciones/presentation/widgets/tarjeta_actualizaciones.dart';
 import 'package:frontend/features/core/widgets/alertas.dart';
-import 'package:frontend/features/core/widgets/confirmacion.dart';
 import 'package:frontend/features/core/widgets/ejecutar_accion.dart';
 import 'package:frontend/features/core/widgets/encabezado_pagina.dart';
 import 'package:frontend/features/core/widgets/valor_asincrono.dart';
+import 'package:frontend/features/sincronizacion/data/models/copia_local.dart';
 import 'package:frontend/features/sincronizacion/data/models/estado_local.dart';
 import 'package:frontend/features/sincronizacion/data/repositories/local_repository.dart';
 import 'package:frontend/features/sincronizacion/presentation/providers/estado_local_provider.dart';
+import 'package:frontend/features/sincronizacion/presentation/widgets/dialogo_desconectar.dart';
+import 'package:frontend/features/sincronizacion/presentation/widgets/tarjeta_copias.dart';
 import 'package:frontend/features/sincronizacion/presentation/widgets/formulario_servidor.dart';
 import 'package:frontend/features/sincronizacion/presentation/widgets/lista_conflictos.dart';
 import 'package:frontend/features/sincronizacion/presentation/widgets/tarjeta_estado_sincronizacion.dart';
@@ -48,22 +50,43 @@ class _SincronizacionScreenState extends ConsumerState<SincronizacionScreen> {
   }
 
   Future<void> _desconectar() async {
-    final confirmado = await confirmarAccion(
+    // Solo se ofrece volver a los datos locales si el equipo los tenía.
+    final CopiasDelEquipo copias;
+    try {
+      copias = await ref.read(localRepositoryProvider).copias();
+    } catch (error) {
+      if (mounted) context.mostrarError(mensajeDeError(error));
+      return;
+    }
+    if (!mounted) return;
+    final volverALocales = await preguntarDatosAlDesconectar(
       context,
-      titulo: 'Trabajar solo en este equipo',
-      mensaje:
-          'El equipo dejará de sincronizar con el servidor. Los cambios que '
-          'aún no se enviaron se perderán para el servidor. ¿Continuar?',
-      etiquetaConfirmar: 'Desconectar',
+      hayDatosLocales: copias.localPrevia != null,
     );
-    if (!confirmado || !mounted) return;
+    if (volverALocales == null || !mounted) return;
 
     final exito = await ejecutarAccion(
       context,
-      () => ref.read(localRepositoryProvider).desconectar(),
+      () => ref
+          .read(localRepositoryProvider)
+          .desconectar(volverALocales: volverALocales),
       exito: 'El equipo trabaja ahora por su cuenta',
     );
-    if (exito) ref.invalidate(estadoLocalProvider);
+    if (!exito || !mounted) return;
+    ref.invalidate(estadoLocalProvider);
+    ref.invalidate(copiasProvider);
+    // Con los datos locales vuelven sus usuarios: hay que entrar con uno de ellos.
+    if (volverALocales) {
+      _volverAlLogin(
+        'El equipo volvió a sus datos locales. Inicia sesión con tu usuario de este equipo.',
+      );
+    }
+  }
+
+  void _volverAlLogin(String aviso) {
+    authStateNotifier.avisoAlLogin = aviso;
+    ref.read(authProvider.notifier).logout();
+    context.go('/login');
   }
 
   @override
@@ -118,7 +141,17 @@ class _SincronizacionScreenState extends ConsumerState<SincronizacionScreen> {
           const SizedBox(height: 24),
           ListaConflictos(conflictos: conflictos),
         ],
-        if (esAdmin) ...[const SizedBox(height: 24), _seccionServidor(estado)],
+        if (esAdmin) ...[
+          const SizedBox(height: 24),
+          _seccionServidor(estado),
+          const SizedBox(height: 24),
+          TarjetaCopias(
+            conectado: estado.tieneServidor,
+            alRestaurar: () => _volverAlLogin(
+              'Copia restaurada. Inicia sesión con un usuario de esos datos.',
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -126,10 +159,9 @@ class _SincronizacionScreenState extends ConsumerState<SincronizacionScreen> {
   /// Los datos de este equipo se reemplazaron por los del servidor, así que la
   /// persona que estaba conectada (un usuario local) ya no existe: debe entrar de nuevo.
   void _alConectarConServidor() {
-    authStateNotifier.avisoAlLogin =
-        'Equipo conectado al servidor. Inicia sesión con tu cuenta del servidor.';
-    ref.read(authProvider.notifier).logout();
-    context.go('/login');
+    _volverAlLogin(
+      'Equipo conectado al servidor. Inicia sesión con tu cuenta del servidor.',
+    );
   }
 
   /// Conectar con un servidor o dejar de usarlo (solo administradores).

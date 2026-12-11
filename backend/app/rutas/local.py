@@ -8,14 +8,20 @@ from sqlalchemy.orm import Session
 from app.core.database import obtener_db
 from app.core.dependencias import obtener_usuario_opcional, require_role
 from app.esquemas.local import (
+    AjustesLocales,
     ConectarServidor,
     ConfigurarSoloLocal,
     ConflictoRespuesta,
+    CopiaRespuesta,
+    CopiasRespuesta,
+    Desconectar,
     EstadoLocal,
+    ExportarCopia,
+    ImportarCopia,
     ResumenSincronizacionRespuesta,
 )
 from app.modelos.usuario import Usuario
-from app.sync import conflictos, estado_local, servicio_local
+from app.sync import ajustes, conflictos, copias, estado_local, servicio_local
 from app.sync.cliente_central import (
     ErrorCredenciales,
     ErrorServidor,
@@ -72,13 +78,81 @@ def conectar(
 
 @router.post("/desconectar", response_model=EstadoLocal)
 def desconectar(
+    datos: Optional[Desconectar] = None,
     db: Session = Depends(obtener_db),
     motor: MotorSincronizacion = Depends(obtener_motor),
     usuario: Usuario = Depends(require_role(["admin"])),
 ):
-    """El equipo deja de sincronizar y trabaja solo."""
-    servicio_local.desconectar_servidor(db, motor)
+    """El equipo deja de sincronizar y trabaja solo, con los datos que se elija."""
+    servicio_local.desconectar_servidor(db, motor, bool(datos and datos.volver_a_locales))
     return servicio_local.estado(db, motor)
+
+
+# ----------------------------------------------------------------------- copias
+@router.get("/copias", response_model=CopiasRespuesta)
+def listar_copias(db: Session = Depends(obtener_db), usuario: Usuario = Depends(require_role(["admin"]))):
+    previa = copias.copia_local_previa(db)
+    return CopiasRespuesta(copias=copias.listar(db), copia_local_previa=previa["id"] if previa else None)
+
+
+@router.post("/copias", response_model=CopiaRespuesta)
+def guardar_copia(db: Session = Depends(obtener_db), usuario: Usuario = Depends(require_role(["admin"]))):
+    """Guarda una copia ahora."""
+    return copias.crear(db, copias.MANUAL)
+
+
+@router.post("/copias/importar", response_model=CopiaRespuesta)
+def importar_copia(
+    datos: ImportarCopia,
+    db: Session = Depends(obtener_db),
+    usuario: Usuario = Depends(require_role(["admin"])),
+):
+    return copias.importar(db, datos.ruta)
+
+
+@router.post("/copias/{copia_id}/exportar", status_code=status.HTTP_204_NO_CONTENT)
+def exportar_copia(
+    copia_id: str,
+    datos: ExportarCopia,
+    db: Session = Depends(obtener_db),
+    usuario: Usuario = Depends(require_role(["admin"])),
+):
+    copias.exportar(db, copia_id, datos.destino)
+
+
+@router.post("/copias/{copia_id}/restaurar", response_model=EstadoLocal)
+def restaurar_copia(
+    copia_id: str,
+    db: Session = Depends(obtener_db),
+    motor: MotorSincronizacion = Depends(obtener_motor),
+    usuario: Usuario = Depends(require_role(["admin"])),
+):
+    """Reemplaza los datos del equipo por los de la copia (solo sin servidor)."""
+    servicio_local.restaurar_copia(db, motor, copia_id)
+    return servicio_local.estado(db, motor)
+
+
+@router.delete("/copias/{copia_id}", status_code=status.HTTP_204_NO_CONTENT)
+def eliminar_copia(
+    copia_id: str,
+    db: Session = Depends(obtener_db),
+    usuario: Usuario = Depends(require_role(["admin"])),
+):
+    copias.eliminar(db, copia_id)
+
+
+@router.get("/ajustes", response_model=AjustesLocales)
+def leer_ajustes(db: Session = Depends(obtener_db), usuario: Usuario = Depends(require_role(["admin"]))):
+    return ajustes.leer(db)
+
+
+@router.put("/ajustes", response_model=AjustesLocales)
+def guardar_ajustes(
+    datos: AjustesLocales,
+    db: Session = Depends(obtener_db),
+    usuario: Usuario = Depends(require_role(["admin"])),
+):
+    return ajustes.guardar(db, datos.model_dump())
 
 
 @router.post("/sincronizar", response_model=ResumenSincronizacionRespuesta)

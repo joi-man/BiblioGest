@@ -17,6 +17,7 @@ import '../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../features/auth/presentation/screens/reset_password_screen.dart';
 import '../features/auth/presentation/screens/usuarios_screen.dart';
 import '../features/categories/presentation/screens/categorias_screen.dart';
+import '../features/configuracion/configuracion_screen.dart';
 import '../features/sincronizacion/presentation/screens/configuracion_inicial_screen.dart';
 import '../features/sincronizacion/presentation/screens/sincronizacion_screen.dart';
 import '../features/student/presentation/screens/shell_estudiante.dart';
@@ -40,6 +41,7 @@ const _inicioEstudiante = '/estudiante';
 const _rutaSoloMovil = '/solo-movil';
 const _rutaConfiguracionInicial = '/configuracion-inicial';
 const _rutaSincronizacion = '/sync';
+const _rutaConfiguracion = '/configuracion';
 
 /// Pantallas que el personal solo usa desde la web o el escritorio.
 const _rutasSoloEscritorio = [
@@ -48,6 +50,7 @@ const _rutasSoloEscritorio = [
   '/authors',
   '/reports',
   _rutaSincronizacion,
+  _rutaConfiguracion,
 ];
 
 /// Página sin animación de transición, usada dentro del marco de navegación.
@@ -99,6 +102,11 @@ String? _redireccionar(BuildContext context, GoRouterState state) {
 
   // En el teléfono el personal solo tiene lo esencial; el resto vuelve al inicio.
   if (esDispositivoMovil && _rutasSoloEscritorio.any(ubicacion.startsWith)) {
+    return _inicioPersonal;
+  }
+
+  // La configuración es del administrador.
+  if (ubicacion == _rutaConfiguracion && authStateNotifier.rol != 'admin') {
     return _inicioPersonal;
   }
 
@@ -211,6 +219,12 @@ final appRouter = GoRouter(
           name: 'sync',
           pageBuilder: (context, state) =>
               _paginaSinTransicion(const SincronizacionScreen()),
+        ),
+        GoRoute(
+          path: _rutaConfiguracion,
+          name: 'configuracion',
+          pageBuilder: (context, state) =>
+              _paginaSinTransicion(const ConfiguracionScreen()),
         ),
         GoRoute(
           path: '/categories',
