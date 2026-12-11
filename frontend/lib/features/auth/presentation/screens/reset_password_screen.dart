@@ -61,7 +61,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       context.go('/login');
     } on DioException catch (e) {
       if (!mounted) return;
-      // El servidor dice cuántos intentos quedan o que el código quedó bloqueado.
+      // El servidor explica el rechazo, por ejemplo que el código quedó bloqueado.
       context.mostrarError(
         const [400, 429].contains(e.response?.statusCode)
             ? mensajeDeError(e)

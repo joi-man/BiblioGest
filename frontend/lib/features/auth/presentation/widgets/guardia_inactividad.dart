@@ -67,11 +67,8 @@ class _GuardiaInactividadState extends ConsumerState<GuardiaInactividad> {
     if (!mounted || ref.read(authProvider).value == null) return;
     if (widget.ahora().difference(_ultimaActividad) < widget.limite) return;
 
-    final minutos = widget.limite.inMinutes;
     authStateNotifier.avisoAlLogin =
-        'Tu sesión se bloqueó por inactividad'
-        '${minutos >= 1 ? ' ($minutos ${minutos == 1 ? 'minuto' : 'minutos'})' : ''}. '
-        'Inicia sesión de nuevo para continuar.';
+        'Tu sesión se bloqueó por inactividad. Inicia sesión de nuevo para continuar.';
     ref.read(authProvider.notifier).logout();
     _hayActividad();
   }
