@@ -5,6 +5,7 @@ import 'package:frontend/features/authors/presentation/widgets/selector_autores.
 import 'package:frontend/features/authors/presentation/widgets/seleccion_autores.dart';
 import 'package:frontend/features/categories/presentation/providers/categorias_provider.dart';
 import 'package:frontend/features/core/widgets/campo_texto.dart';
+import 'package:frontend/features/core/widgets/alertas.dart';
 import 'package:frontend/features/core/widgets/ejecutar_accion.dart';
 import 'package:frontend/features/materials/data/models/material.dart';
 import 'package:frontend/features/materials/data/models/material_etiquetas.dart';
@@ -64,12 +65,17 @@ class _DialogoMaterialState extends ConsumerState<DialogoMaterial> {
 
   Future<void> _guardar() async {
     if (!_formKey.currentState!.validate()) return;
+    final categoriaId = _categoriaId;
+    if (categoriaId == null) {
+      context.mostrarError('Selecciona una categoría');
+      return;
+    }
     setState(() => _guardando = true);
 
     final datos = _c.aPeticion(
       autores: _autores,
       tipo: _tipo,
-      categoriaId: _categoriaId!,
+      categoriaId: categoriaId,
       condicion: _condicion,
       esPrestable: _esPrestable,
       esNuevo: _esNuevo,

@@ -24,7 +24,20 @@ class SelectorCategoria extends ConsumerWidget {
       loading: () => const LinearProgressIndicator(),
       error: (e, _) => const Text('No se pudieron cargar las categorías'),
       data: (lista) {
-        if (lista.isEmpty) return const Text('Primero crea una categoría');
+        if (lista.isEmpty) {
+          // Sin categorías no se puede guardar: el formulario debe quejarse.
+          return FormField<Categoria>(
+            validator: (_) =>
+                'Primero crea una categoría en la sección Categorías',
+            builder: (campo) => InputDecorator(
+              decoration: InputDecoration(
+                labelText: 'Categoría *',
+                errorText: campo.errorText,
+              ),
+              child: const Text('No hay categorías creadas'),
+            ),
+          );
+        }
 
         Categoria? seleccionada;
         for (final c in lista) {

@@ -14,7 +14,9 @@ const _archivosDeCopia = XTypeGroup(
 );
 
 /// Copias de seguridad del equipo: guardar, exportar, importar, restaurar y borrar.
-class TarjetaCopias extends ConsumerWidget {
+const _copiasPorPagina = 5;
+
+class TarjetaCopias extends ConsumerStatefulWidget {
   const TarjetaCopias({
     super.key,
     required this.conectado,
@@ -26,6 +28,16 @@ class TarjetaCopias extends ConsumerWidget {
 
   /// Se invoca al terminar de restaurar (los usuarios pueden ser otros).
   final VoidCallback alRestaurar;
+
+  @override
+  ConsumerState<TarjetaCopias> createState() => _TarjetaCopiasState();
+}
+
+class _TarjetaCopiasState extends ConsumerState<TarjetaCopias> {
+  /// Cuántas copias se muestran; el resto se pide con «Mostrar más».
+  int _visibles = _copiasPorPagina;
+
+  bool get conectado => widget.conectado;
 
   Future<void> _hacer(
     BuildContext context,
@@ -91,7 +103,7 @@ class TarjetaCopias extends ConsumerWidget {
     );
     if (exito) {
       ref.invalidate(estadoLocalProvider);
-      alRestaurar();
+      widget.alRestaurar();
     }
   }
 
@@ -116,7 +128,7 @@ class TarjetaCopias extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final copias = ref.watch(copiasProvider);
 
     return Card(
@@ -164,8 +176,16 @@ class TarjetaCopias extends ConsumerWidget {
                   ? const Text('Todavía no hay copias.')
                   : Column(
                       children: [
-                        for (final copia in datos.copias)
+                        for (final copia in datos.copias.take(_visibles))
                           _fila(context, ref, copia),
+                        if (datos.copias.length > _visibles)
+                          TextButton(
+                            onPressed: () =>
+                                setState(() => _visibles += _copiasPorPagina),
+                            child: Text(
+                              'Mostrar más (${datos.copias.length - _visibles} restantes)',
+                            ),
+                          ),
                       ],
                     ),
             ),
