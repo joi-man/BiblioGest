@@ -20,7 +20,7 @@ from app.core.database import Base, obtener_db
 from app.core.seguridad import crear_token_acceso, hashear_contrasena
 from app.modelos import Categoria, Material, Usuario  # noqa: F401  (registra todos los modelos)
 from app.servicios.limitador import BloqueoPorIntentos, LimitadorPorClave
-from app.rutas import auth, autores, categorias, dashboard, devoluciones, materiales, prestamos, reportes, solicitudes, usuarios
+from app.rutas import auth, autores, categorias, dashboard, devoluciones, materiales, multas, prestamos, reportes, solicitudes, usuarios
 
 
 @compiles(JSONB, "sqlite")
@@ -87,7 +87,7 @@ def limites_recuperacion_limpios(monkeypatch):
 def cliente(db, reloj_prueba):
     """Cliente HTTP contra una app con todas las rutas, usando la base de prueba."""
     app = FastAPI()
-    for modulo in (auth, autores, categorias, dashboard, devoluciones, materiales, prestamos, reportes, solicitudes, usuarios):
+    for modulo in (auth, autores, categorias, dashboard, devoluciones, materiales, multas, prestamos, reportes, solicitudes, usuarios):
         app.include_router(modulo.router)
     app.dependency_overrides[obtener_db] = lambda: db
     return TestClient(app)

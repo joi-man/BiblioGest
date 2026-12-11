@@ -103,7 +103,8 @@ El préstamo pasa a `devuelto` cuando ya no quedan items pendientes. Los días d
 Se validan al solicitar o registrar un préstamo directo (configurables, ver abajo):
 
 - La persona debe estar activa.
-- No puede tener préstamos vencidos (`BLOQUEAR_SI_HAY_VENCIDOS`).
+- No puede tener préstamos vencidos (`BLOQUEAR_SI_HAY_VENCIDOS`): hasta que devuelva lo que ya prestó.
+- No puede tener una **multa vigente** (ver abajo).
 - No puede superar `MAX_PRESTAMOS_ACTIVOS` items entre pendientes, reservados y entregados.
 - Cada material debe ser prestable y estar disponible.
 
@@ -111,7 +112,23 @@ Se validan al solicitar o registrar un préstamo directo (configurables, ver aba
 
 Dos personas no pueden reservar la misma unidad: al aprobar se bloquea la fila del material (en PostgreSQL) y se verifica que siga disponible.
 
-## Multas (opcionales)
+## Multas
+
+La institución resuelve las multas fuera del sistema (reponer el material o su costo, entregar uno nuevo, impedir otras gestiones como defender una tesis). **El sistema solo marca correctamente quién está multado y bloquea nuevos préstamos mientras lo esté.** Cada multa tiene un tipo:
+
+| Tipo | Cuándo deja de bloquear |
+|---|---|
+| `reposicion` | Cuando el personal la marca como **cumplida** y anota cómo (devolvió el material, repuso el material, pagó el costo, entregó uno nuevo u otra forma). Sin límite de tiempo |
+| `suspension` | Al pasar los **días** indicados (1 a 365). Se levanta sola |
+
+Estados: `pendiente` (vigente si la reposición no se cumplió o la suspensión no venció), `cumplida` y `anulada` (se registró por error o se perdonó; exige un motivo).
+
+- El personal las registra y resuelve en **Usuarios → Más acciones → Multas**. En el listado, quien tiene una vigente muestra la marca **Multado**.
+- Al recibir un material **perdido** o con **daño mayor**, el sistema crea sola una multa de reposición pendiente (el personal puede anularla).
+- Quien está multado recibe 409 con el motivo al pedir o reservar un material, y el estudiante ve un aviso en el catálogo. Las multas ya cumplidas, anuladas o vencidas quedan como historial.
+- Todo queda en la bitácora (`MULTA_CREADA`, `MULTA_CUMPLIDA`, `MULTA_ANULADA`) y se sincroniza como el resto de los datos.
+
+### Cálculo de montos (opcional)
 
 Están **desactivadas por defecto** (`MULTAS_HABILITADAS=False`). Con ellas apagadas el sistema nunca calcula ni muestra multas. Si se activan, cada devolución suma:
 
@@ -162,6 +179,10 @@ Todas las rutas requieren sesión. Las de personal exigen rol `admin` o `bibliot
 | `GET /api/devoluciones/pendientes` | Personal | Préstamos con material por recibir (`q` opcional) |
 | `GET /api/reportes/{tipo}` y `/exportar` | Personal | Reportes `prestamos`, `vencidos` y `devoluciones` con filtros y exportación (ver [reportes.md](reportes.md)) |
 | `POST /api/devoluciones/{prestamo_id}` | Personal | Registra la devolución de uno o más items |
+| `GET /api/multas/mias` | Cualquier usuario | Sus multas y, si no puede pedir materiales, el motivo |
+| `GET /api/multas/usuario/{id}` | Personal | Multas de una persona |
+| `POST /api/multas/` | Personal | Registra una multa (`reposicion` o `suspension` con `dias`) |
+| `POST /api/multas/{id}/cumplir` / `/anular` | Personal | Marca como cumplida (`resolucion`) o anula (`motivo`) |
 | `GET /api/dashboard/resumen` | Personal | Métricas del inicio |
 | `GET /api/materiales/` | Cualquier usuario | Inventario: `q`, `tipo`, `estado`, `disponible`. Al estudiante solo le devuelve libros y revistas |
 | `POST /api/auth/cambiar-contrasena` | Cualquier usuario | Cambia la contraseña de la sesión (ver [RECUPERACION_CONTRASENA.md](../RECUPERACION_CONTRASENA.md)) |

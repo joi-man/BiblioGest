@@ -55,12 +55,12 @@ def test_no_se_puede_suspender_la_propia_cuenta(cliente, admin):
 
 
 def test_editar_cambia_el_documento_y_la_contrasena(cliente, admin, estudiante):
-    respuesta = actualizar(cliente, admin, estudiante, numero_documento="9999999", contrasena="NuevaClave1")
+    respuesta = actualizar(cliente, admin, estudiante, numero_documento="9999999", contrasena="NuevaClave-1")
 
     assert respuesta.status_code == 200
     assert respuesta.json()["numero_documento"] == "9999999"
     assert login(cliente, estudiante).status_code == 401
-    assert login(cliente, estudiante, "NuevaClave1").status_code == 200
+    assert login(cliente, estudiante, "NuevaClave-1").status_code == 200
 
 
 def test_editar_sin_contrasena_conserva_la_actual(cliente, admin, estudiante):
@@ -72,7 +72,7 @@ def test_editar_sin_contrasena_conserva_la_actual(cliente, admin, estudiante):
 def test_el_documento_se_guarda_sin_puntos_ni_espacios(cliente, admin):
     nuevo = {
         "username": "pedro", "correo_electronico": "pedro@prueba.com", "numero_documento": "4.111 222",
-        "nombre": "Pedro", "apellido": "Gomez", "rol": "estudiante", "contrasena": "Clave12345",
+        "nombre": "Pedro", "apellido": "Gomez", "rol": "estudiante", "contrasena": "Clave-12345",
     }
 
     creado = cliente.post("/api/usuarios/", json=nuevo, headers=encabezados(admin))
@@ -102,7 +102,7 @@ def nuevo(**cambios):
     datos = {
         "username": "nuevo.usuario",
         "correo_electronico": "nuevo@prueba.com",
-        "contrasena": "Clave12345",
+        "contrasena": "Clave-12345",
         "numero_documento": "9988776",
         "nombre": "Nuevo",
         "apellido": "Usuario",

@@ -17,6 +17,7 @@ from app.modelos.material import Material
 from app.modelos.prestamo_cabecera import PrestamoCabecera
 from app.modelos.prestamo_detalle import PrestamoDetalle
 from app.modelos.usuario import Usuario
+from app.servicios.prestamos import sancion_servicio
 
 # Estados cuyos items cuentan contra el limite del usuario: lo que ya tiene
 # reservado o en su poder, mas lo que tiene pendiente de revision.
@@ -65,6 +66,9 @@ def validar_usuario_puede_pedir(db: Session, usuario: Usuario, cantidad_nueva: i
     superar el maximo de items simultaneos.
     """
     validar_usuario_activo(usuario)
+
+    # Multas vigentes: reposicion pendiente o suspension en curso.
+    sancion_servicio.validar_sin_restriccion(db, usuario)
 
     if configuracion.BLOQUEAR_SI_HAY_VENCIDOS and tiene_prestamos_vencidos(db, usuario.id):
         raise _conflicto("El usuario tiene prestamos vencidos y debe devolverlos primero")

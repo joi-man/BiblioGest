@@ -5,6 +5,7 @@ from .material import Material
 from .prestamo_cabecera import PrestamoCabecera
 from .prestamo_detalle import PrestamoDetalle
 from .devolucion import Devolucion
+from .multa import Multa
 from .bitacora import BitacoraAccion
 from .codigo_recuperacion import CodigoRecuperacion
 from .sincronizacion import ConfiguracionLocal, SyncLote, SyncLoteRecibido
@@ -14,6 +15,7 @@ __all__ = [
     "SyncLote",
     "SyncLoteRecibido",
     "CodigoRecuperacion",
+    "Multa",
     "Usuario",
     "Categoria",
     "Autor",

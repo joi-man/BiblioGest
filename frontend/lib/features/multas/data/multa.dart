@@ -1,0 +1,86 @@
+/// Una multa: sanción que impide pedir materiales mientras esté vigente.
+class Multa {
+  const Multa({
+    required this.id,
+    required this.tipo,
+    required this.motivo,
+    required this.estado,
+    required this.vigente,
+    this.descripcion,
+    this.bloqueadoHasta,
+    this.resolucion,
+    this.observacionesResolucion,
+    this.fechaCreacion,
+  });
+
+  final String id;
+
+  /// `reposicion` (hasta cumplirla) o `suspension` (hasta una fecha).
+  final String tipo;
+  final String motivo;
+  final String estado;
+  final bool vigente;
+  final String? descripcion;
+  final DateTime? bloqueadoHasta;
+  final String? resolucion;
+  final String? observacionesResolucion;
+  final DateTime? fechaCreacion;
+
+  bool get esReposicion => tipo == 'reposicion';
+
+  String get tipoTexto => esReposicion ? 'Reposición' : 'Suspensión';
+
+  String get motivoTexto => switch (motivo) {
+    'retraso' => 'Retraso',
+    'dano_menor' => 'Daño menor',
+    'dano_mayor' => 'Daño mayor',
+    'perdido' => 'Material perdido',
+    _ => 'Otro motivo',
+  };
+
+  String get estadoTexto => switch (estado) {
+    'cumplida' => 'Cumplida',
+    'anulada' => 'Anulada',
+    _ => vigente ? 'Vigente' : 'Vencida',
+  };
+
+  factory Multa.fromJson(Map<String, dynamic> json) => Multa(
+    id: json['id'] as String,
+    tipo: json['tipo'] as String,
+    motivo: json['motivo'] as String,
+    estado: json['estado'] as String,
+    vigente: json['vigente'] as bool? ?? false,
+    descripcion: json['descripcion'] as String?,
+    bloqueadoHasta: _fecha(json['bloqueado_hasta']),
+    resolucion: json['resolucion'] as String?,
+    observacionesResolucion: json['observaciones_resolucion'] as String?,
+    fechaCreacion: _fecha(json['fecha_creacion']),
+  );
+
+  static DateTime? _fecha(Object? valor) =>
+      valor == null ? null : DateTime.parse(valor as String).toLocal();
+}
+
+/// Las multas de una persona y, si no puede pedir materiales, el motivo.
+class ResumenMultas {
+  const ResumenMultas({required this.multas, this.restriccion});
+
+  final String? restriccion;
+  final List<Multa> multas;
+
+  factory ResumenMultas.fromJson(Map<String, dynamic> json) => ResumenMultas(
+    restriccion: json['restriccion'] as String?,
+    multas: (json['multas'] as List)
+        .map((m) => Multa.fromJson(m as Map<String, dynamic>))
+        .toList(),
+  );
+}
+
+/// Cómo se cumplió una multa de reposición, en palabras.
+const resolucionesMulta = <String, String>{
+  'devolvio_material': 'Devolvió el material',
+  'repuso_material': 'Repuso el material',
+  'pago_costo': 'Pagó el costo',
+  'entrego_nuevo': 'Entregó uno nuevo',
+  'otra': 'Otra forma',
+};

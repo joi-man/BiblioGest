@@ -16,7 +16,7 @@ ADMIN_LOCAL = {
     "numero_documento": "1234567",
     "nombre": "Marta",
     "apellido": "Gomez",
-    "contrasena": "Segura123",
+    "contrasena": "Segura-123",
 }
 
 
@@ -37,7 +37,7 @@ def equipo(tmp_path, servidor):
     carpeta.mkdir()
     equipo = crear_equipo(carpeta, "local", servidor, url=None)
     equipo.http.post("/api/local/configurar-solo-local", json=ADMIN_LOCAL)
-    sesion = _sesion(equipo, "bibliotecaria", "Segura123")
+    sesion = _sesion(equipo, "bibliotecaria", "Segura-123")
     equipo.http.post("/api/categorias/", json={"nombre": "Solo local"}, headers=sesion)
     return equipo
 
@@ -49,7 +49,7 @@ def _sesion(equipo, usuario, clave):
 
 
 def _local(equipo):
-    return _sesion(equipo, "bibliotecaria", "Segura123")
+    return _sesion(equipo, "bibliotecaria", "Segura-123")
 
 
 def _nube(equipo):
@@ -104,7 +104,7 @@ def test_lo_local_no_se_envia_al_servidor(equipo, servidor):
 
 
 def test_conectar_con_el_usuario_local_explica_el_problema_y_no_toca_nada(equipo):
-    r = _conectar(equipo, usuario="bibliotecaria", clave="Segura123")
+    r = _conectar(equipo, usuario="bibliotecaria", clave="Segura-123")
 
     assert r.status_code == 400 and "no existen allí" in r.json()["detail"]
     assert _usuarios(equipo) == {"bibliotecaria"}

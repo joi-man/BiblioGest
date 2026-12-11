@@ -7,6 +7,7 @@ import 'package:frontend/features/core/widgets/ejecutar_accion.dart';
 import 'package:frontend/features/core/widgets/estado_vacio.dart';
 import 'package:frontend/features/core/widgets/valor_asincrono.dart';
 import 'package:frontend/features/loans/presentation/providers/acciones_prestamo.dart';
+import 'package:frontend/features/multas/presentation/aviso_multas.dart';
 import 'package:frontend/features/materials/data/models/material.dart';
 import 'package:frontend/features/materials/data/models/material_etiquetas.dart';
 import 'package:frontend/features/materials/presentation/providers/materiales_provider.dart';
@@ -108,6 +109,7 @@ class _CatalogoScreenState extends ConsumerState<CatalogoScreen> {
               alCambiar: (texto) => setState(() => _texto = texto),
             ),
           ),
+          const AvisoMultas(),
           _filtros(),
           Expanded(
             child: ValorAsincrono(

@@ -75,12 +75,12 @@ void main() {
     expect(find.text('Escribe tu contraseña actual'), findsOneWidget);
     expect(find.text('Falta: al menos 8 caracteres'), findsOneWidget);
 
-    await _escribir(tester, actual: 'ClaveVieja1', nueva: 'ClaveVieja1', repetida: 'ClaveVieja1');
+    await _escribir(tester, actual: 'ClaveVieja-1', nueva: 'ClaveVieja-1', repetida: 'ClaveVieja-1');
     await tester.tap(find.widgetWithText(FilledButton, 'Cambiar contraseña'));
     await tester.pump();
     expect(find.text('Debe ser distinta de la actual'), findsOneWidget);
 
-    await _escribir(tester, actual: 'ClaveVieja1', nueva: 'ClaveNueva1', repetida: 'otra cosa');
+    await _escribir(tester, actual: 'ClaveVieja-1', nueva: 'ClaveNueva-1', repetida: 'otra cosa');
     await tester.tap(find.widgetWithText(FilledButton, 'Cambiar contraseña'));
     await tester.pump();
     expect(find.text('Las contraseñas no coinciden'), findsOneWidget);
@@ -92,14 +92,14 @@ void main() {
     final servidor = _Servidor(200);
     await _abrir(tester, servidor);
 
-    await _escribir(tester, actual: 'ClaveVieja1', nueva: 'ClaveNueva1', repetida: 'ClaveNueva1');
+    await _escribir(tester, actual: 'ClaveVieja-1', nueva: 'ClaveNueva-1', repetida: 'ClaveNueva-1');
     await tester.tap(find.widgetWithText(FilledButton, 'Cambiar contraseña'));
     await tester.pumpAndSettle();
 
     expect(servidor.recibidas.single.path, '/api/auth/cambiar-contrasena');
     expect(servidor.recibidas.single.data, {
-      'contrasena_actual': 'ClaveVieja1',
-      'nueva_contrasena': 'ClaveNueva1',
+      'contrasena_actual': 'ClaveVieja-1',
+      'nueva_contrasena': 'ClaveNueva-1',
     });
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.text('Contraseña actualizada'), findsOneWidget);
@@ -109,7 +109,7 @@ void main() {
     final servidor = _Servidor(400, detalle: 'La contrasena actual no es correcta');
     await _abrir(tester, servidor);
 
-    await _escribir(tester, actual: 'mal', nueva: 'ClaveNueva1', repetida: 'ClaveNueva1');
+    await _escribir(tester, actual: 'mal', nueva: 'ClaveNueva-1', repetida: 'ClaveNueva-1');
     await tester.tap(find.widgetWithText(FilledButton, 'Cambiar contraseña'));
     await tester.pumpAndSettle();
 

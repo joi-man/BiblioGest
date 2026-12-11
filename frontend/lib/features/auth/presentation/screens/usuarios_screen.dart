@@ -17,8 +17,9 @@ import 'package:frontend/features/core/widgets/encabezado_pagina.dart';
 import 'package:frontend/features/core/widgets/estado_vacio.dart';
 import 'package:frontend/features/core/widgets/grilla_datos.dart';
 import 'package:frontend/features/core/widgets/valor_asincrono.dart';
+import 'package:frontend/features/multas/presentation/dialogo_multas.dart';
 
-enum _AccionUsuario { editar, suspender, eliminar }
+enum _AccionUsuario { editar, multas, suspender, eliminar }
 
 /// Administración de usuarios: grilla paginada con búsqueda, filtros y
 /// exportación a Excel y PDF.
@@ -249,6 +250,15 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
         ),
         const SizedBox(width: 8),
         Text(usuario.activo ? 'Activo' : 'Suspendido'),
+        if (usuario.multado) ...[
+          const SizedBox(width: 12),
+          Chip(
+            label: const Text('Multado'),
+            avatar: const Icon(Icons.gavel, size: 16),
+            visualDensity: VisualDensity.compact,
+            backgroundColor: Theme.of(context).colorScheme.errorContainer,
+          ),
+        ],
       ],
     );
   }
@@ -258,6 +268,12 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
       tooltip: 'Más acciones',
       onSelected: (accion) => switch (accion) {
         _AccionUsuario.editar => _abrirFormulario(usuario),
+        _AccionUsuario.multas => abrirMultas(
+          context,
+          usuarioId: usuario.id,
+          nombre: '${usuario.nombre} ${usuario.apellido}',
+          alCambiar: _recargar,
+        ),
         _AccionUsuario.suspender => _cambiarSuspension(usuario),
         _AccionUsuario.eliminar => _eliminar(usuario),
       },
@@ -265,6 +281,10 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
         const PopupMenuItem(
           value: _AccionUsuario.editar,
           child: Text('Editar'),
+        ),
+        const PopupMenuItem(
+          value: _AccionUsuario.multas,
+          child: Text('Multas'),
         ),
         PopupMenuItem(
           value: _AccionUsuario.suspender,

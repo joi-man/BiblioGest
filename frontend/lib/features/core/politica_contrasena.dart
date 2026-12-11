@@ -22,6 +22,10 @@ final reglasContrasena = <ReglaContrasena>[
   ReglaContrasena('Una letra mayúscula', (c) => c.contains(RegExp('[A-Z]'))),
   ReglaContrasena('Un número', (c) => c.contains(RegExp(r'\d'))),
   ReglaContrasena(
+    'Un símbolo (por ejemplo - # ! @ \$ %)',
+    (c) => c.contains(RegExp(r'[^A-Za-z0-9\s]')),
+  ),
+  ReglaContrasena(
     'Sin espacios al inicio ni al final',
     (c) => c == c.trim(),
   ),

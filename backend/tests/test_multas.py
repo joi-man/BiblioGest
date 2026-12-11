@@ -1,0 +1,111 @@
+"""Multas como sanciones: marcan quien esta multado y bloquean nuevos prestamos."""
+from tests.conftest import encabezados
+from tests.test_devoluciones_y_vencimientos import devolver, prestar_directo
+from tests.test_flujo_prestamos import solicitar
+
+
+def multar(cliente, personal, usuario, **extra):
+    cuerpo = {"usuario_id": str(usuario.id), "tipo": "reposicion", "motivo": "perdido", **extra}
+    return cliente.post("/api/multas/", json=cuerpo, headers=encabezados(personal))
+
+
+def test_sin_multas_puede_pedir_materiales(cliente, estudiante, categoria_libros, crear_material):
+    libro = crear_material(categoria_libros, "L-1")
+    assert solicitar(cliente, estudiante, libro).status_code == 201
+    resumen = cliente.get("/api/multas/mias", headers=encabezados(estudiante)).json()
+    assert resumen["restriccion"] is None and resumen["multas"] == []
+
+
+def test_una_multa_de_reposicion_bloquea_hasta_cumplirla(
+    cliente, estudiante, bibliotecario, categoria_libros, crear_material
+):
+    libro = crear_material(categoria_libros, "L-1")
+    multa = multar(cliente, bibliotecario, estudiante).json()
+    assert multa["estado"] == "pendiente" and multa["vigente"] is True
+
+    bloqueada = solicitar(cliente, estudiante, libro)
+    assert bloqueada.status_code == 409
+    assert "multa" in bloqueada.json()["detail"].lower()
+
+    cumplida = cliente.post(
+        f"/api/multas/{multa['id']}/cumplir",
+        json={"resolucion": "entrego_nuevo"}, headers=encabezados(bibliotecario),
+    )
+    assert cumplida.status_code == 200
+    assert cumplida.json()["estado"] == "cumplida" and cumplida.json()["vigente"] is False
+    assert solicitar(cliente, estudiante, libro).status_code == 201
+
+
+def test_una_suspension_bloquea_solo_durante_los_dias_indicados(
+    cliente, estudiante, bibliotecario, categoria_libros, crear_material, reloj_prueba
+):
+    libro = crear_material(categoria_libros, "L-1")
+    respuesta = multar(cliente, bibliotecario, estudiante, tipo="suspension", motivo="retraso", dias=3)
+    assert respuesta.status_code == 201
+
+    assert solicitar(cliente, estudiante, libro).status_code == 409
+    assert "suspendido" in cliente.get("/api/multas/mias", headers=encabezados(estudiante)).json()["restriccion"]
+
+    reloj_prueba.avanzar(days=4)
+    assert solicitar(cliente, estudiante, libro).status_code == 201
+    assert cliente.get("/api/multas/mias", headers=encabezados(estudiante)).json()["restriccion"] is None
+
+
+def test_la_suspension_exige_dias(cliente, estudiante, bibliotecario):
+    assert multar(cliente, bibliotecario, estudiante, tipo="suspension", motivo="retraso").status_code == 400
+
+
+def test_anular_levanta_la_restriccion_y_no_se_resuelve_dos_veces(
+    cliente, estudiante, bibliotecario, categoria_libros, crear_material
+):
+    libro = crear_material(categoria_libros, "L-1")
+    multa = multar(cliente, bibliotecario, estudiante).json()
+
+    anulada = cliente.post(
+        f"/api/multas/{multa['id']}/anular", json={"motivo": "Registrada por error"},
+        headers=encabezados(bibliotecario),
+    )
+    assert anulada.json()["estado"] == "anulada"
+    assert solicitar(cliente, estudiante, libro).status_code == 201
+
+    otra = cliente.post(
+        f"/api/multas/{multa['id']}/cumplir", json={"resolucion": "pago_costo"},
+        headers=encabezados(bibliotecario),
+    )
+    assert otra.status_code == 409
+
+
+def test_devolver_un_material_perdido_deja_una_multa_de_reposicion(
+    cliente, estudiante, bibliotecario, categoria_libros, crear_material
+):
+    libro = crear_material(categoria_libros, "L-1")
+    prestamo = prestar_directo(cliente, bibliotecario, estudiante, libro)
+    assert devolver(cliente, bibliotecario, prestamo, (0, "perdido")).status_code == 200
+
+    resumen = cliente.get(f"/api/multas/usuario/{estudiante.id}", headers=encabezados(bibliotecario)).json()
+    assert resumen["restriccion"] is not None
+    assert [(m["tipo"], m["motivo"], m["estado"]) for m in resumen["multas"]] == [
+        ("reposicion", "perdido", "pendiente")
+    ]
+
+
+def test_devolver_en_buen_estado_no_multa(cliente, estudiante, bibliotecario, categoria_libros, crear_material):
+    libro = crear_material(categoria_libros, "L-1")
+    prestamo = prestar_directo(cliente, bibliotecario, estudiante, libro)
+    devolver(cliente, bibliotecario, prestamo, (0, "bueno"))
+    assert cliente.get("/api/multas/mias", headers=encabezados(estudiante)).json()["multas"] == []
+
+
+def test_un_estudiante_no_puede_registrar_multas_ni_ver_las_de_otros(
+    cliente, estudiante, otro_estudiante
+):
+    assert multar(cliente, estudiante, otro_estudiante).status_code == 403
+    assert cliente.get(f"/api/multas/usuario/{otro_estudiante.id}", headers=encabezados(estudiante)).status_code == 403
+
+
+def test_el_listado_de_usuarios_marca_a_los_multados(cliente, estudiante, otro_estudiante, bibliotecario):
+    multar(cliente, bibliotecario, estudiante)
+    filas = cliente.get("/api/usuarios/buscar", headers=encabezados(bibliotecario)).json()["items"]
+    marcados = {f["username"]: f["multado"] for f in filas}
+    assert marcados[estudiante.username] is True
+    assert marcados[otro_estudiante.username] is False

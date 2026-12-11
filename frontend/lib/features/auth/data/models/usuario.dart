@@ -15,6 +15,7 @@ class Usuario with _$Usuario {
     required String rol,
     String? telefono,
     @Default(true) bool activo,
+    @Default(false) bool multado,
   }) = _Usuario;
 
   factory Usuario.fromJson(Map<String, dynamic> json) =>
