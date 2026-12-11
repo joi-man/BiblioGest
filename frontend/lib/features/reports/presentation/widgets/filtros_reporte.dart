@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/utils/formato_fecha.dart';
 import 'package:frontend/features/core/widgets/barra_busqueda.dart';
+import 'package:frontend/features/reports/data/rango_rapido.dart';
 import 'package:frontend/features/reports/data/reporte_repository.dart';
 
 /// Estados de préstamo que se pueden filtrar en el reporte de préstamos.
@@ -60,7 +61,7 @@ class FiltrosReporte extends StatelessWidget {
         : 'Solicitado desde';
     final etiquetaHasta = etiquetaFecha.replaceFirst('desde', 'hasta');
 
-    return Wrap(
+    final campos = Wrap(
       spacing: 12,
       runSpacing: 12,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -117,6 +118,38 @@ class FiltrosReporte extends StatelessWidget {
             ),
           ),
       ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [for (final rango in RangoRapido.values) _chip(rango)],
+        ),
+        const SizedBox(height: 12),
+        campos,
+      ],
+    );
+  }
+
+  /// Marca el período si las fechas coinciden; tocarlo de nuevo las quita.
+  Widget _chip(RangoRapido rango) {
+    final dias = rango.dias();
+    final elegido =
+        DateUtils.isSameDay(consulta.desde, dias.desde) &&
+        DateUtils.isSameDay(consulta.hasta, dias.hasta);
+    return ChoiceChip(
+      label: Text(rango.etiqueta),
+      selected: elegido,
+      onSelected: (marcar) => alCambiar(
+        consulta.conFiltros(
+          desde: () => marcar ? dias.desde : null,
+          hasta: () => marcar ? dias.hasta : null,
+        ),
+      ),
     );
   }
 

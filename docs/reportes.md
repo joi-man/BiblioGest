@@ -8,6 +8,12 @@ Tres reportes para el personal de la biblioteca, con filtros por fechas y export
 | **Vencidos** (RFC-G1) | Préstamos vencidos con los materiales pendientes, los datos de contacto de la persona y los **días de atraso** | Rango de **fecha límite de devolución**, texto |
 | **Devoluciones** | Cada devolución registrada: fecha, persona, material, condición, días de retraso, (multa, si está activada) y quién la recibió | Rango de fecha de devolución, condición, texto |
 
+### Elegir el período
+
+Encima de los filtros hay accesos rápidos: **Hoy**, **Ayer**, **Esta semana**, **Semana pasada** y **Este mes**. Cada uno completa las fechas *desde* y *hasta* (semana de lunes a domingo, días de Paraguay) y la exportación respeta ese período. Tocar de nuevo el acceso marcado quita las fechas. Para cualquier otro rango se usan los dos selectores de fecha, que también permiten ajustar el que puso el acceso rápido.
+
+En el reporte **Vencidos** el período se aplica a la fecha límite de devolución.
+
 El texto busca en el nombre, apellido, usuario o documento de la persona y en el título o código del material.
 
 ## RFC-G1: vencidos por rango de fechas con exportación a CSV
@@ -63,4 +69,4 @@ El backend devuelve cada reporte como una **tabla de texto** (columnas y filas),
 
 ## Pruebas
 
-`backend/tests/test_reportes.py` (filtros por estado, fechas, texto y paginación; vencidos con días de atraso y rango; CSV con BOM, separador y encabezados; Excel y PDF; devoluciones por condición; permisos y parámetros inválidos) y `frontend/test/reportes_test.dart` (pestañas, tabla, parámetros enviados y menú de exportación).
+`backend/tests/test_reportes.py` (filtros por estado, fechas, texto y paginación; vencidos con días de atraso y rango; CSV con BOM, separador y encabezados; Excel y PDF; devoluciones por condición; permisos y parámetros inválidos) y `frontend/test/reportes_test.dart` (pestañas, tabla, parámetros enviados y menú de exportación) y `rango_rapido_test.dart` (límites de cada período).

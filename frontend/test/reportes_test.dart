@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/core/archivos/formato_exportacion.dart';
 import 'package:frontend/core/theme/tema_app.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
+import 'package:frontend/features/reports/data/rango_rapido.dart';
 import 'package:frontend/features/reports/data/reporte_repository.dart';
 import 'package:frontend/features/reports/presentation/screens/reportes_screen.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -128,5 +129,24 @@ void main() {
     for (final formato in FormatoExportacion.values) {
       expect(find.text(formato.etiqueta), findsOneWidget);
     }
+  });
+
+  testWidgets('"Hoy" filtra por la fecha de hoy y al tocarlo otra vez la quita', (tester) async {
+    final servidor = await _abrir(tester);
+    final hoy = RangoRapido.hoy.dias().desde;
+    final texto =
+        '${hoy.year}-${hoy.month.toString().padLeft(2, '0')}-${hoy.day.toString().padLeft(2, '0')}';
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Hoy'));
+    await tester.pumpAndSettle();
+    expect(servidor.recibidas.last.queryParameters['desde'], texto);
+    expect(servidor.recibidas.last.queryParameters['hasta'], texto);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Hoy'));
+    await tester.pumpAndSettle();
+    // Sin fechas se reutiliza el resultado inicial, así que no hay una petición nueva.
+    final chip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Hoy'));
+    expect(chip.selected, isFalse);
+    expect(find.text('Cualquiera'), findsNWidgets(2));
   });
 }
