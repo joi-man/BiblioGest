@@ -30,6 +30,10 @@ El botón **Cerrar sesión** (menú lateral, o *Perfil* en el móvil) borra el t
 - Es independiente de la vigencia del token (60 minutos) y de la sesión guardada del navegador (55 minutos).
 - Implementación: `frontend/lib/features/auth/presentation/widgets/guardia_inactividad.dart`.
 
+## Sesión cerrada por el servidor (escritorio)
+
+En el ejecutable con servidor configurado, si desde la web se **elimina o suspende** al usuario que tiene la sesión abierta, o se le **cambia la contraseña**, la aplicación cierra la sesión sola en menos de un minuto y muestra el inicio de sesión con un aviso, sin esperar a que se toque la pantalla (incluso minimizada). Además, al iniciar sesión el equipo consulta al servidor y rechaza a quien ya no existe aunque su copia local aún lo tenga. Detalle: [ejecutable-offline.md](ejecutable-offline.md#usuarios-y-contraseñas-con-un-servidor-configurado).
+
 ## Recuperación de cuentas
 
 1. En el inicio de sesión: **¿Olvidaste tu contraseña?** → se escribe el correo.
@@ -40,5 +44,5 @@ El botón **Cerrar sesión** (menú lateral, o *Perfil* en el móvil) borra el t
 ## Otras protecciones de la cuenta
 
 - Contraseñas con hash bcrypt; sesiones con token JWT de 60 minutos.
-- **Suspensión:** el administrador puede suspender una cuenta; pierde la sesión en la siguiente petición.
+- **Suspensión:** el administrador puede suspender una cuenta; pierde la sesión en la siguiente petición (en el escritorio, en la siguiente sincronización, ver arriba).
 - Cambio de contraseña con límite de intentos (10 cada 15 minutos).

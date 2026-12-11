@@ -35,6 +35,9 @@ class EstadoLocal(BaseModel):
     ultima_sincronizacion: Optional[str]
     ultimo_error: Optional[str]
     requiere_inicio_de_sesion: bool  # hay servidor pero nadie ha iniciado sesion aun
+    # El servidor dejo de aceptar a quien tiene la sesion abierta (eliminado, suspendido o con
+    # otra contrasena): la pantalla debe cerrarla. None si no hay nada que avisar.
+    sesion_rechazada: Optional[str] = None
 
 
 class ResumenSincronizacionRespuesta(BaseModel):

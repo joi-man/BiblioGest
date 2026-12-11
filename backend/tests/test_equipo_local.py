@@ -162,3 +162,146 @@ def test_desconectar_deja_el_equipo_en_modo_solo_local(equipo_nuevo):
     r = equipo_nuevo.http.post("/api/local/desconectar", headers=cabeceras(admin))
 
     assert r.status_code == 200 and r.json()["servidor_url"] is None
+
+
+# ---------------------------------------------------------- inicio de sesion con servidor
+def _login(equipo, usuario, clave):
+    return equipo.http.post("/api/auth/login", json={"correo_o_usuario": usuario, "contrasena": clave})
+
+
+@pytest.fixture()
+def equipo_unido(equipo_nuevo, monkeypatch):
+    """Equipo ya conectado al servidor, con la copia inicial descargada."""
+    assert _conectar(equipo_nuevo).status_code == 200
+    monkeypatch.setattr(configuracion, "MODO_APLICACION", "local")
+    return equipo_nuevo
+
+
+def _cambiar_en_servidor(servidor, username, **cambios):
+    from app.core.seguridad import hashear_contrasena
+
+    with servidor.sesion() as db:
+        usuario = db.execute(select(Usuario).where(Usuario.username == username)).scalar_one()
+        if "contrasena" in cambios:
+            usuario.contrasena_hash = hashear_contrasena(cambios.pop("contrasena"))
+        for campo, valor in cambios.items():
+            setattr(usuario, campo, valor)
+        usuario.version += 1
+        db.commit()
+
+
+def test_el_login_trae_la_contrasena_cambiada_en_el_servidor(equipo_unido, servidor):
+    _cambiar_en_servidor(servidor, "admin", contrasena="NuevaClave99")
+
+    antigua = _login(equipo_unido, "admin", CLAVE_ADMIN)
+    nueva = _login(equipo_unido, "admin", "NuevaClave99")
+
+    assert antigua.status_code == 401
+    assert nueva.status_code == 200
+    assert equipo_unido.credenciales.obtener() == ("admin", "NuevaClave99")
+
+
+def test_el_login_trae_los_usuarios_creados_en_el_servidor(equipo_unido, servidor):
+    with servidor.sesion() as db:
+        crear_usuario(db, "nuevo", "bibliotecario", "D-9")
+
+    r = _login(equipo_unido, "admin", CLAVE_ADMIN)  # la sincronizacion baja al usuario nuevo
+    assert r.status_code == 200
+
+    with equipo_unido.sesion() as db:
+        assert db.execute(select(Usuario).where(Usuario.username == "nuevo")).scalar_one_or_none()
+    assert _login(equipo_unido, "nuevo", CLAVE_ADMIN).status_code == 200
+
+
+def test_un_usuario_eliminado_en_el_servidor_no_entra_con_la_copia_local(equipo_unido, servidor):
+    with servidor.sesion() as db:
+        crear_usuario(db, "ex", "bibliotecario", "D-8")
+    _login(equipo_unido, "admin", CLAVE_ADMIN)  # el equipo conoce a "ex"
+    _cambiar_en_servidor(servidor, "ex", eliminado=True)
+
+    r = _login(equipo_unido, "ex", CLAVE_ADMIN)
+
+    assert r.status_code == 401
+    assert equipo_unido.credenciales.obtener() is None  # no se queda con credenciales invalidas
+
+
+def test_tras_rechazar_a_un_usuario_otro_login_trae_la_baja(equipo_unido, servidor):
+    with servidor.sesion() as db:
+        crear_usuario(db, "ex", "bibliotecario", "D-8")
+    _login(equipo_unido, "admin", CLAVE_ADMIN)
+    _cambiar_en_servidor(servidor, "ex", eliminado=True)
+    _login(equipo_unido, "ex", CLAVE_ADMIN)
+
+    _login(equipo_unido, "admin", CLAVE_ADMIN)  # sincroniza con una cuenta valida
+
+    with equipo_unido.sesion() as db:
+        ex = db.execute(select(Usuario).where(Usuario.username == "ex")).scalar_one()
+        assert ex.eliminado is True
+
+
+def test_la_sincronizacion_olvida_credenciales_que_el_servidor_rechaza(equipo_unido, servidor):
+    from app.sync.cliente_central import ErrorCredenciales
+
+    _login(equipo_unido, "admin", CLAVE_ADMIN)
+    _cambiar_en_servidor(servidor, "admin", contrasena="NuevaClave99")
+
+    with pytest.raises(ErrorCredenciales):
+        equipo_unido.motor.sincronizar()
+
+    assert equipo_unido.credenciales.obtener() is None
+    estado = equipo_unido.http.get("/api/local/estado").json()
+    assert estado["requiere_inicio_de_sesion"] is True
+    assert "ya no reconoce" in estado["sesion_rechazada"]  # la pantalla cierra la sesion
+
+
+def test_sin_conexion_el_login_usa_la_copia_local(equipo_unido, monkeypatch):
+    from app.sync.cliente_central import ErrorSinConexion
+
+    def _sin_red(self, usuario, contrasena):
+        raise ErrorSinConexion("sin red")
+
+    monkeypatch.setattr("app.sync.cliente_central.ClienteCentral.iniciar_sesion", _sin_red)
+
+    assert _login(equipo_unido, "admin", CLAVE_ADMIN).status_code == 200
+
+
+def test_un_usuario_suspendido_en_el_servidor_no_entra(equipo_unido, servidor):
+    _cambiar_en_servidor(servidor, "admin", activo=False)
+
+    r = _login(equipo_unido, "admin", CLAVE_ADMIN)
+
+    assert r.status_code == 403
+
+
+def test_si_eliminan_al_usuario_con_sesion_abierta_el_estado_avisa(equipo_unido, servidor):
+    with servidor.sesion() as db:
+        crear_usuario(db, "marta", "bibliotecario", "D-7")
+    _login(equipo_unido, "admin", CLAVE_ADMIN)  # el equipo conoce a "marta"
+    assert _login(equipo_unido, "marta", CLAVE_ADMIN).status_code == 200
+    assert equipo_unido.http.get("/api/local/estado").json()["sesion_rechazada"] is None
+
+    _cambiar_en_servidor(servidor, "marta", eliminado=True)
+    with pytest.raises(Exception):
+        equipo_unido.motor.sincronizar()  # la ronda automatica del equipo
+
+    assert equipo_unido.http.get("/api/local/estado").json()["sesion_rechazada"]
+
+
+def test_si_suspenden_al_usuario_con_sesion_abierta_el_estado_avisa(equipo_unido, servidor):
+    _login(equipo_unido, "admin", CLAVE_ADMIN)
+    _cambiar_en_servidor(servidor, "admin", activo=False)
+    with pytest.raises(Exception):
+        equipo_unido.motor.sincronizar()
+
+    assert "suspendida" in equipo_unido.http.get("/api/local/estado").json()["sesion_rechazada"].lower()
+
+
+def test_iniciar_sesion_de_nuevo_borra_el_aviso_de_sesion_rechazada(equipo_unido, servidor):
+    _login(equipo_unido, "admin", CLAVE_ADMIN)
+    _cambiar_en_servidor(servidor, "admin", contrasena="NuevaClave99")
+    with pytest.raises(Exception):
+        equipo_unido.motor.sincronizar()
+
+    _login(equipo_unido, "admin", "NuevaClave99")
+
+    assert equipo_unido.http.get("/api/local/estado").json()["sesion_rechazada"] is None

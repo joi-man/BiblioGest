@@ -20,6 +20,8 @@ from app.sync.tablas import TABLAS_POR_NOMBRE
 
 Clave = Tuple[str, str]
 
+MOTIVO_SESION_RECHAZADA = "El servidor ya no reconoce tu usuario o contraseña"
+
 
 class SinSesionCentral(Exception):
     """No hay credenciales para hablar con el servidor (nadie inicio sesion en este equipo)."""
@@ -46,14 +48,29 @@ class CredencialesCentrales:
     def __init__(self) -> None:
         self._candado = threading.Lock()
         self._valor: Optional[Tuple[str, str]] = None
+        self._motivo_rechazo: Optional[str] = None
 
     def recordar(self, usuario: str, contrasena: str) -> None:
         with self._candado:
             self._valor = (usuario, contrasena)
+            self._motivo_rechazo = None
 
     def olvidar(self) -> None:
         with self._candado:
             self._valor = None
+            self._motivo_rechazo = None
+
+    def rechazar(self, motivo: str) -> None:
+        """El servidor dejo de aceptar estas credenciales: se olvidan y se deja constancia."""
+        with self._candado:
+            self._valor = None
+            self._motivo_rechazo = motivo
+
+    @property
+    def motivo_rechazo(self) -> Optional[str]:
+        """Por que el servidor rechazo la sesion en curso; None si no la rechazo."""
+        with self._candado:
+            return self._motivo_rechazo
 
     def obtener(self) -> Optional[Tuple[str, str]]:
         with self._candado:
@@ -113,7 +130,7 @@ class MotorSincronizacion:
 
         cliente = self._fabrica_cliente(url)
         try:
-            cliente.iniciar_sesion(*credenciales)
+            self._iniciar_sesion(cliente, credenciales)
             self.conectado = True
             resumen = ResumenSincronizacion()
             a_refrescar = self._enviar_pendientes(db, cliente, resumen)
@@ -128,6 +145,12 @@ class MotorSincronizacion:
             self._guardar_error(db, "Sin conexion con el servidor")
             raise error
         except ErrorCredenciales as error:
+            # La cuenta ya no existe, esta suspendida o cambio de contrasena en el servidor.
+            # Se olvidan las credenciales para no reintentar cada ciclo con datos invalidos
+            # (cada intento fallido cuenta para el bloqueo de la cuenta en el servidor) y se
+            # deja constancia para que la pantalla cierre la sesion.
+            motivo = str(error) if "suspendida" in str(error).lower() else MOTIVO_SESION_RECHAZADA
+            self.credenciales.rechazar(motivo)
             self.conectado = True
             self._guardar_error(db, "El servidor rechazo tu usuario o contrasena; vuelve a iniciar sesion")
             raise error
@@ -136,6 +159,17 @@ class MotorSincronizacion:
             raise error
         finally:
             cliente.cerrar()
+
+    @staticmethod
+    def _iniciar_sesion(cliente: ClienteCentral, credenciales: Tuple[str, str]) -> None:
+        """Inicia sesion en el servidor; una cuenta suspendida (403) cuenta como rechazada."""
+        try:
+            cliente.iniciar_sesion(*credenciales)
+        except ErrorServidor as error:
+            if error.codigo == 403:
+                detalle = str(error).split(": ", 1)[-1]
+                raise ErrorCredenciales(detalle) from error
+            raise
 
     @staticmethod
     def _guardar_error(db: Session, mensaje: str) -> None:

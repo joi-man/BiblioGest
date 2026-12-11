@@ -10,6 +10,7 @@ class EstadoLocal {
     required this.ultimaSincronizacion,
     required this.ultimoError,
     required this.requiereInicioDeSesion,
+    this.sesionRechazada,
   });
 
   /// Ya hay al menos un usuario: se puede iniciar sesión.
@@ -33,6 +34,10 @@ class EstadoLocal {
   /// Hay servidor pero nadie ha iniciado sesión aún, así que no puede sincronizar.
   final bool requiereInicioDeSesion;
 
+  /// El servidor dejó de aceptar a quien tiene la sesión abierta (se eliminó su
+  /// usuario, se suspendió o cambió su contraseña). Contiene el motivo; null si no pasó.
+  final String? sesionRechazada;
+
   bool get tieneServidor => servidorUrl != null;
 
   factory EstadoLocal.fromJson(Map<String, dynamic> json) {
@@ -46,6 +51,7 @@ class EstadoLocal {
       ultimaSincronizacion: _fechaUtc(json['ultima_sincronizacion'] as String?),
       ultimoError: json['ultimo_error'] as String?,
       requiereInicioDeSesion: json['requiere_inicio_de_sesion'] as bool,
+      sesionRechazada: json['sesion_rechazada'] as String?,
     );
   }
 }

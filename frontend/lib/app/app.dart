@@ -6,6 +6,7 @@ import '../features/actualizaciones/presentation/widgets/guardia_actualizacion.d
 import '../core/theme/tema_app.dart';
 import '../features/auth/presentation/widgets/guardia_cierre_ventana.dart';
 import '../features/auth/presentation/widgets/guardia_inactividad.dart';
+import '../features/auth/presentation/widgets/guardia_sesion_servidor.dart';
 import 'router.dart';
 
 /// Raíz de la aplicación: conecta el router, el tema y la localización.
@@ -26,7 +27,11 @@ class BiblioGestApp extends ConsumerWidget {
       builder: (context, child) => GuardiaCierreVentana(
         navegadorKey: navegadorRaizKey,
         child: GuardiaInactividad(
-          child: GuardiaActualizacion(child: child ?? const SizedBox.shrink()),
+          child: GuardiaSesionServidor(
+            child: GuardiaActualizacion(
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
         ),
       ),
       localizationsDelegates: const [
