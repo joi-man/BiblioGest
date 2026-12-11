@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/local/modo_local.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
+import 'package:frontend/features/sincronizacion/data/models/copia_local.dart';
 import 'package:frontend/features/sincronizacion/data/models/estado_local.dart';
 import 'package:frontend/features/sincronizacion/data/repositories/local_repository.dart';
 
@@ -31,3 +32,16 @@ final conflictosProvider = FutureProvider<List<ConflictoLocal>>((ref) async {
   ref.watch(estadoLocalProvider.select((e) => e.valueOrNull?.conflictos));
   return ref.read(localRepositoryProvider).conflictos();
 });
+
+/// Copias de seguridad del equipo (solo las ve un administrador).
+final copiasProvider = FutureProvider.autoDispose<CopiasDelEquipo>((ref) async {
+  if (ref.watch(tokenSesionProvider) == null) {
+    return const CopiasDelEquipo(copias: []);
+  }
+  return ref.read(localRepositoryProvider).copias();
+});
+
+/// Cada cuántas horas se guarda la copia automática.
+final horasEntreCopiasProvider = FutureProvider.autoDispose<int>(
+  (ref) => ref.read(localRepositoryProvider).horasEntreCopias(),
+);

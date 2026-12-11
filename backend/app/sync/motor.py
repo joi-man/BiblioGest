@@ -1,5 +1,6 @@
 """Equipo: coordina el envio de cambios pendientes y la descarga de novedades."""
 import threading
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Set, Tuple
 
@@ -106,6 +107,16 @@ class MotorSincronizacion:
     def crear_cliente(self, url: str) -> ClienteCentral:
         """Cliente para hablar con el servidor de `url`."""
         return self._fabrica_cliente(url)
+
+    @contextmanager
+    def en_exclusiva(self, espera: float = 60):
+        """Impide que corra una sincronizacion mientras se reemplazan los datos."""
+        if not self._candado.acquire(timeout=espera):
+            raise SincronizacionEnCurso()
+        try:
+            yield
+        finally:
+            self._candado.release()
 
     # ------------------------------------------------------------------ rondas
     def sincronizar(self) -> ResumenSincronizacion:

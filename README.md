@@ -136,6 +136,7 @@ Es la app de los estudiantes (catálogo de libros y revistas, reservas): funcion
 | [docs/prestamos-devoluciones.md](docs/prestamos-devoluciones.md) | Inventario, flujo de préstamos, devoluciones, reglas, multas y API |
 | [docs/autores-y-ejemplares.md](docs/autores-y-ejemplares.md) | Autores (varios por libro y viceversa), cantidad de ejemplares y reservas coherentes, tomos y búsqueda por palabras |
 | [docs/listados-paginados-exportacion.md](docs/listados-paginados-exportacion.md) | Grillas paginadas con búsqueda, filtros y exportación a Excel/PDF |
+| [docs/copias-locales.md](docs/copias-locales.md) | Copias locales y paso entre trabajar en local y con servidor |
 | [docs/ejecutable-offline.md](docs/ejecutable-offline.md) | Ejecutable de Windows: modo offline, sincronización, red privada e instalador |
 | [docs/reportes.md](docs/reportes.md) | Reportes de préstamos, vencidos por rango de fechas (RFC-G1) y devoluciones, con exportación a CSV, Excel y PDF |
 | [docs/despliegue.md](docs/despliegue.md) | Render, Neon y Vercel: cómo se publica, correo con Brevo y orden de despliegue |

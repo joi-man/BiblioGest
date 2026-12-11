@@ -9,7 +9,7 @@ from app.core import reloj
 from app.core.seguridad import hashear_contrasena
 from app.modelos.sincronizacion import ConfiguracionLocal, SyncLote
 from app.modelos.usuario import Usuario
-from app.sync import estado_local
+from app.sync import copias, estado_local
 from app.sync.captura import aplicando_datos_del_servidor
 from app.sync.cliente_central import (
     ErrorCredenciales,
@@ -90,8 +90,10 @@ def conectar_servidor(
 ) -> None:
     """Une este equipo a un servidor y descarga sus datos.
 
-    Los datos que tuviera el equipo se reemplazan por los del servidor, por eso
-    hace falta confirmarlo cuando ya hay informacion.
+    `usuario` y `contrasena` son de una cuenta del servidor: los usuarios creados en
+    este equipo no hacen falta alli. Los datos que tuviera el equipo se guardan en
+    una copia y se reemplazan por los del servidor (no se envian); por eso hace falta
+    confirmarlo. Si la descarga falla, el equipo vuelve a quedar como estaba.
     """
     url = url.strip().rstrip("/")
     if not url.startswith(("http://", "https://")):
@@ -103,7 +105,11 @@ def conectar_servidor(
     except ErrorSinConexion:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "No se pudo conectar con el servidor")
     except ErrorCredenciales:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Usuario o contrasena incorrectos en el servidor")
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Usuario o contraseña incorrectos en el servidor. Usa una cuenta del servidor: "
+            "los usuarios creados en este equipo no existen allí.",
+        )
     except ErrorDireccionIncorrecta as error:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error))
     except ErrorServidor as error:
@@ -120,21 +126,78 @@ def conectar_servidor(
             "Este equipo ya tiene datos propios. Al conectarlo se reemplazaran por los del servidor.",
         )
 
+    copia = copias.crear(db, copias.ANTES_DE_CONECTAR) if hay_usuarios(db) else None
+    url_anterior = estado_local.servidor_url(db)
+
     vaciar_datos(db)
     estado_local.escribir(db, estado_local.CLAVE_SERVIDOR_URL, url)
     motor.credenciales.recordar(usuario, contrasena)
-    motor.sincronizar()
+    try:
+        motor.sincronizar()
+    except (SincronizacionEnCurso, ErrorSinConexion, ErrorCredenciales, ErrorServidor):
+        _deshacer_conexion(db, motor, copia, url_anterior)
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            "No se pudieron descargar los datos del servidor. El equipo quedó como estaba.",
+        )
 
 
-def desconectar_servidor(db: Session, motor: MotorSincronizacion) -> None:
-    """El equipo pasa a trabajar solo. Los cambios pendientes dejan de enviarse."""
-    estado_local.escribir(db, estado_local.CLAVE_SERVIDOR_URL, None)
-    estado_local.escribir(db, estado_local.CLAVE_ULTIMO_ERROR, None)
-    db.execute(delete(SyncLote))  # ya no hay a donde enviarlos
-    db.commit()
-    estado_local.borrar_cursores(db)
+def _deshacer_conexion(
+    db: Session, motor: MotorSincronizacion, copia: Optional[Dict[str, Any]], url_anterior: Optional[str]
+) -> None:
     motor.credenciales.olvidar()
     motor.conectado = None
+    if copia is not None:
+        with motor.en_exclusiva():
+            copias.restaurar(db, copia["id"], mantener_servidor=url_anterior is not None)
+    else:
+        vaciar_datos(db)
+        estado_local.escribir(db, estado_local.CLAVE_SERVIDOR_URL, None)
+    estado_local.escribir(db, estado_local.CLAVE_ULTIMO_ERROR, None)
+
+
+def desconectar_servidor(db: Session, motor: MotorSincronizacion, volver_a_locales: bool = False) -> None:
+    """El equipo pasa a trabajar solo.
+
+    Sigue con los datos que bajo del servidor o, con `volver_a_locales`, recupera los
+    que tenia antes de conectarse. Antes intenta enviar lo pendiente y guarda una copia.
+    """
+    previa = copias.copia_local_previa(db)
+    if volver_a_locales and previa is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Este equipo no tiene datos locales anteriores a la conexión"
+        )
+    try:
+        motor.sincronizar()
+    except (SincronizacionEnCurso, SinSesionCentral, ErrorSinConexion, ErrorCredenciales, ErrorServidor):
+        pass  # lo que no se pudo enviar queda en la copia
+    copias.crear(db, copias.ANTES_DE_DESCONECTAR, conservar=[previa["id"]] if previa else [])
+
+    with motor.en_exclusiva():
+        estado_local.escribir(db, estado_local.CLAVE_SERVIDOR_URL, None)
+        estado_local.escribir(db, estado_local.CLAVE_ULTIMO_ERROR, None)
+        db.execute(delete(SyncLote))  # ya no hay a donde enviarlos
+        db.commit()
+        estado_local.borrar_cursores(db)
+        motor.credenciales.olvidar()
+        motor.conectado = None
+        if volver_a_locales:
+            copias.restaurar(db, previa["id"])
+
+
+def restaurar_copia(db: Session, motor: MotorSincronizacion, copia_id: str) -> None:
+    """Vuelve a una copia. Solo en local: conectado al servidor mandan sus datos."""
+    if estado_local.servidor_url(db):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Desconecta el equipo del servidor antes de restaurar una copia: "
+            "mientras está conectado mandan los datos del servidor.",
+        )
+    with motor.en_exclusiva():
+        copias.crear(db, copias.ANTES_DE_RESTAURAR, conservar=[copia_id])
+        copias.restaurar(db, copia_id)
+        motor.credenciales.olvidar()
+        motor.conectado = None
 
 
 def consultar_servidor_al_iniciar_sesion(

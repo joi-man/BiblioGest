@@ -14,7 +14,7 @@ BiblioGest para Windows es casi la misma aplicación que la web, pero **no depen
 
 El servidor es el mismo backend de siempre (FastAPI + PostgreSQL, ver README). En una LAN se instala en una PC con Docker y los equipos apuntan a su IP.
 
-Un administrador puede cambiar de modo después desde **Sincronización** (menú lateral). Al unir un equipo que ya tiene datos propios a un servidor, esos datos se **reemplazan** por los del servidor (se pide confirmación) y la aplicación **cierra la sesión**: hay que volver a entrar con una cuenta del servidor, porque los usuarios locales ya no existen.
+Un administrador puede cambiar de modo después desde **Sincronización** (menú lateral). Al unir un equipo que ya tiene datos propios a un servidor, esos datos se guardan en una **copia local** y se muestran los del servidor; la aplicación **cierra la sesión** y hay que entrar con una cuenta del servidor. Al desconectar se puede volver a los datos locales. Detalle: [copias-locales.md](copias-locales.md).
 
 Si en cualquier momento el servidor rechaza la sesión (token vencido o usuario inexistente), la aplicación vuelve sola al inicio de sesión con un aviso, en vez de quedarse con pantallas que no cargan.
 
