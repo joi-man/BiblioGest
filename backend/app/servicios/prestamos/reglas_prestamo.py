@@ -17,6 +17,7 @@ from app.modelos.material import Material
 from app.modelos.prestamo_cabecera import PrestamoCabecera
 from app.modelos.prestamo_detalle import PrestamoDetalle
 from app.modelos.usuario import Usuario
+from app.servicios import ajustes_sistema_servicio
 from app.servicios.prestamos import sancion_servicio
 
 # Estados cuyos items cuentan contra el limite del usuario: lo que ya tiene
@@ -74,7 +75,7 @@ def validar_usuario_puede_pedir(db: Session, usuario: Usuario, cantidad_nueva: i
         raise _conflicto("El usuario tiene prestamos vencidos y debe devolverlos primero")
 
     actuales = contar_items_del_usuario(db, usuario.id)
-    maximo = configuracion.MAX_PRESTAMOS_ACTIVOS
+    maximo = ajustes_sistema_servicio.max_items_por_persona(db)
     if actuales + cantidad_nueva > maximo:
         raise _conflicto(
             f"Se supera el maximo de {maximo} items simultaneos "

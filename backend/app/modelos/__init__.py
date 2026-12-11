@@ -6,6 +6,7 @@ from .prestamo_cabecera import PrestamoCabecera
 from .prestamo_detalle import PrestamoDetalle
 from .devolucion import Devolucion
 from .multa import Multa
+from .ajuste_sistema import AjusteSistema
 from .bitacora import BitacoraAccion
 from .codigo_recuperacion import CodigoRecuperacion
 from .sincronizacion import ConfiguracionLocal, SyncLote, SyncLoteRecibido
@@ -16,6 +17,7 @@ __all__ = [
     "SyncLoteRecibido",
     "CodigoRecuperacion",
     "Multa",
+    "AjusteSistema",
     "Usuario",
     "Categoria",
     "Autor",

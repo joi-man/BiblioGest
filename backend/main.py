@@ -9,6 +9,7 @@ from app.core.migracion_autores import actualizar_esquema_materiales
 from app.core.migracion_retiro import agregar_fecha_retiro_solicitada
 from app.rutas import (
     auth,
+    ajustes_sistema,
     autores,
     categorias,
     dashboard,
@@ -78,6 +79,7 @@ app.include_router(solicitudes.router)
 app.include_router(prestamos.router)
 app.include_router(devoluciones.router)
 app.include_router(multas.router)
+app.include_router(ajustes_sistema.router)
 app.include_router(dashboard.router)
 app.include_router(reportes.router)
 app.include_router(sync.router)

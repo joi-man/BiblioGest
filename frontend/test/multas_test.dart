@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/core/theme/tema_app.dart';
+import 'package:frontend/core/modelos/pagina_resultado.dart';
+import 'package:frontend/core/theme/modo_tema_provider.dart';
+import 'package:frontend/features/configuracion/configuracion_screen.dart';
 import 'package:frontend/features/multas/data/multa.dart';
+import 'package:frontend/features/multas/presentation/multas_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:frontend/features/multas/presentation/aviso_multas.dart';
 import 'package:frontend/features/multas/presentation/dialogo_multas.dart';
 import 'package:frontend/features/multas/presentation/multas_provider.dart';
@@ -73,5 +78,65 @@ void main() {
     expect(find.text('Reposición · Vigente'), findsOneWidget);
     expect(find.byTooltip('Marcar como cumplida'), findsOneWidget);
     expect(find.byTooltip('Anular'), findsOneWidget);
+  });
+
+  testWidgets('la vista central muestra a quién pertenece cada multa vigente', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const multa = Multa(
+      id: '1',
+      tipo: 'reposicion',
+      motivo: 'perdido',
+      estado: 'pendiente',
+      vigente: true,
+      persona: 'Ana Prueba',
+      username: 'ana',
+      numeroDocumento: 'D-003',
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          multasCentralProvider.overrideWith(
+            (ref, consulta) async => const PaginaResultado<Multa>(
+              items: [multa],
+              total: 1,
+              pagina: 1,
+              tamano: 10,
+              totalPaginas: 1,
+            ),
+          ),
+        ],
+        child: MaterialApp(theme: TemaApp.claro, home: const MultasScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ana Prueba'), findsOneWidget);
+    expect(find.text('D-003'), findsOneWidget);
+    expect(find.text('Reposición'), findsOneWidget);
+    expect(find.text('Vigentes'), findsOneWidget);
+    expect(find.byTooltip('Marcar como cumplida'), findsOneWidget);
+  });
+
+  testWidgets('Configuración deja elegir el límite de materiales por persona', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferencias = await SharedPreferences.getInstance();
+    tester.view.physicalSize = const Size(1200, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          preferenciasProvider.overrideWithValue(preferencias),
+          limitePrestamosProvider.overrideWith((ref) async => 3),
+        ],
+        child: MaterialApp(theme: TemaApp.claro, home: const ConfiguracionScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Materiales por persona'), findsOneWidget);
+    expect(find.text('3 materiales'), findsOneWidget);
   });
 }

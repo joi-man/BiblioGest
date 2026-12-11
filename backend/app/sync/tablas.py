@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from typing import Dict, Tuple
 
+from app.modelos.ajuste_sistema import AjusteSistema
 from app.modelos.autor import Autor, MaterialAutor
 from app.modelos.bitacora import BitacoraAccion
 from app.modelos.categoria import Categoria
@@ -34,6 +35,7 @@ class TablaSync:
 
 # El orden importa: una fila solo puede apuntar a filas de tablas anteriores.
 TABLAS: Tuple[TablaSync, ...] = (
+    TablaSync("ajustes_sistema", AjusteSistema, "Ajuste", "clave", roles_subida=SOLO_ADMIN),
     TablaSync("categorias", Categoria, "Categoria", "nombre", roles_subida=SOLO_ADMIN),
     TablaSync("usuarios", Usuario, "Usuario", "username", roles_subida=SOLO_ADMIN),
     TablaSync("autores", Autor, "Autor", "nombre"),

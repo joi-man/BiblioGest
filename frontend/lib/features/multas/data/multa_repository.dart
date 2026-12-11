@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/core/network/dio_client.dart';
 import 'package:frontend/features/multas/data/multa.dart';
 
@@ -11,6 +12,27 @@ class MultaRepository {
   MultaRepository(this._dio);
 
   final Dio _dio;
+
+  /// Vista central: multas de todas las personas, por páginas.
+  Future<PaginaResultado<Multa>> listar({
+    bool vigentes = true,
+    String? estado,
+    String? texto,
+    int pagina = 1,
+    int tamano = 10,
+  }) async {
+    final r = await _dio.get(
+      '/api/multas/',
+      queryParameters: {
+        'vigentes': vigentes,
+        if (!vigentes && estado != null) 'estado': estado,
+        if (texto != null && texto.trim().isNotEmpty) 'q': texto.trim(),
+        'pagina': pagina,
+        'tamano': tamano,
+      },
+    );
+    return PaginaResultado.desdeJson(r.data, Multa.fromJson);
+  }
 
   Future<ResumenMultas> delUsuario(String usuarioId) async {
     final r = await _dio.get('/api/multas/usuario/$usuarioId');

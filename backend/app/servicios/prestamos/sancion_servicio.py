@@ -10,7 +10,7 @@ from typing import List, Optional
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core import reloj
@@ -27,6 +27,7 @@ from app.core.constantes_prestamo import (
     RESOLUCIONES_MULTA,
     TIPOS_MULTA,
 )
+from app.core.paginacion import paginar
 from app.modelos.multa import Multa
 from app.modelos.usuario import Usuario
 from app.servicios import bitacora_servicio
@@ -50,6 +51,42 @@ def listar(
     if estado is not None:
         consulta = consulta.where(Multa.estado == estado)
     return list(db.execute(consulta.order_by(Multa.fecha_creacion.desc())).scalars())
+
+
+def buscar(
+    db: Session,
+    pagina: int,
+    tamano: int,
+    solo_vigentes: bool = True,
+    estado: Optional[str] = None,
+    texto: Optional[str] = None,
+):
+    """Una pagina de multas de todas las personas, con su usuario, para la vista central.
+
+    `solo_vigentes` deja las que hoy impiden pedir materiales; sin el, `estado` filtra.
+    """
+    consulta = (
+        select(Multa)
+        .join(Usuario, Usuario.id == Multa.usuario_id)
+        .where(Multa.eliminado == False)  # noqa: E712
+    )
+    if solo_vigentes:
+        consulta = consulta.where(
+            Multa.estado == MULTA_PENDIENTE,
+            or_(Multa.tipo == MULTA_REPOSICION, Multa.bloqueado_hasta > reloj.ahora_utc()),
+        )
+    elif estado:
+        consulta = consulta.where(Multa.estado == estado)
+    if texto and texto.strip():
+        patron = f"%{texto.strip()}%"
+        consulta = consulta.where(
+            or_(
+                (Usuario.nombre + " " + Usuario.apellido).ilike(patron),
+                Usuario.username.ilike(patron),
+                Usuario.numero_documento.ilike(patron),
+            )
+        )
+    return paginar(db, consulta.order_by(Multa.fecha_creacion.desc(), Multa.id), pagina, tamano)
 
 
 def vigentes_del_usuario(db: Session, usuario_id, ahora: Optional[datetime] = None) -> List[Multa]:

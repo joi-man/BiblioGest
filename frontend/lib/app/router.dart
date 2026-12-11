@@ -18,6 +18,7 @@ import '../features/auth/presentation/screens/reset_password_screen.dart';
 import '../features/auth/presentation/screens/usuarios_screen.dart';
 import '../features/categories/presentation/screens/categorias_screen.dart';
 import '../features/configuracion/configuracion_screen.dart';
+import '../features/multas/presentation/multas_screen.dart';
 import '../features/sincronizacion/presentation/screens/configuracion_inicial_screen.dart';
 import '../features/sincronizacion/presentation/screens/sincronizacion_screen.dart';
 import '../features/student/presentation/screens/shell_estudiante.dart';
@@ -49,6 +50,7 @@ const _rutasSoloEscritorio = [
   '/categories',
   '/authors',
   '/reports',
+  '/multas',
   _rutaSincronizacion,
   _rutaConfiguracion,
 ];
@@ -207,6 +209,12 @@ final appRouter = GoRouter(
           name: 'reports',
           pageBuilder: (context, state) =>
               _paginaSinTransicion(const ReportesScreen()),
+        ),
+        GoRoute(
+          path: '/multas',
+          name: 'multas',
+          pageBuilder: (context, state) =>
+              _paginaSinTransicion(const MultasScreen()),
         ),
         GoRoute(
           path: '/users',

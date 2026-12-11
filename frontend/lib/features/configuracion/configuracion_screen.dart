@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/local/modo_local.dart';
+import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
+import 'package:frontend/features/configuracion/ajustes_repository.dart';
 import 'package:frontend/features/configuracion/inactividad_provider.dart';
 import 'package:frontend/features/core/widgets/ejecutar_accion.dart';
 import 'package:frontend/features/core/widgets/encabezado_pagina.dart';
@@ -49,6 +51,8 @@ class ConfiguracionScreen extends ConsumerWidget {
                     alElegir: ref.read(inactividadProvider.notifier).elegir,
                   ),
                 ),
+                const SizedBox(height: 24),
+                const _AjusteLimitePrestamos(),
                 // Las copias existen solo en el ejecutable de escritorio.
                 if (ref.watch(modoLocalProvider)) ...[
                   const SizedBox(height: 24),
@@ -59,6 +63,48 @@ class ConfiguracionScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Materiales que una persona puede tener a la vez (vale para todos los equipos).
+final limitePrestamosProvider = FutureProvider.autoDispose<int>((ref) {
+  ref.watch(tokenSesionProvider);
+  return ref.read(ajustesRepositoryProvider).limitePrestamos();
+});
+
+class _AjusteLimitePrestamos extends ConsumerWidget {
+  const _AjusteLimitePrestamos();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return _Ajuste(
+      titulo: 'Materiales por persona',
+      explicacion:
+          'Cuántos materiales puede tener una persona a la vez entre pendientes, '
+          'reservados y prestados. Vale para todos, en la web y en la aplicación.',
+      selector: ref
+          .watch(limitePrestamosProvider)
+          .when(
+            loading: () => const LinearProgressIndicator(),
+            error: (_, _) => const Text('No se pudo cargar este ajuste.'),
+            data: (limite) => _Selector(
+              etiqueta: 'Límite',
+              valor: limite,
+              opciones: const [1, 2, 3, 4, 5, 6, 8, 10],
+              texto: (n) => n == 1 ? '1 material' : '$n materiales',
+              alElegir: (nuevo) async {
+                await ejecutarAccion(
+                  context,
+                  () => ref
+                      .read(ajustesRepositoryProvider)
+                      .guardarLimitePrestamos(nuevo),
+                  exito: 'Límite guardado',
+                );
+                ref.invalidate(limitePrestamosProvider);
+              },
+            ),
+          ),
     );
   }
 }
