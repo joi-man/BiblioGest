@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:frontend/core/network/mensaje_error.dart';
 import 'package:frontend/features/auth/data/repositories/auth_repository.dart';
 import 'package:frontend/features/auth/presentation/widgets/panel_autenticacion.dart';
 import 'package:frontend/features/core/widgets/alertas.dart';
@@ -60,9 +61,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       context.go('/login');
     } on DioException catch (e) {
       if (!mounted) return;
+      // El servidor dice cuántos intentos quedan o que el código quedó bloqueado.
       context.mostrarError(
-        e.response?.statusCode == 400
-            ? 'Código inválido o expirado'
+        const [400, 429].contains(e.response?.statusCode)
+            ? mensajeDeError(e)
             : 'No se pudo cambiar la contraseña. Intenta de nuevo',
       );
     } catch (_) {

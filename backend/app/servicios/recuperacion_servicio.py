@@ -81,6 +81,8 @@ def restablecer_contrasena(
 
     if not verificar_contrasena(codigo, registro.codigo_hash):
         registro.intentos += 1
+        if registro.intentos >= configuracion.CODIGO_RESET_MAX_INTENTOS:
+            registro.usado = True  # bloqueado: ya no sirve ni con el valor correcto
         db.commit()
         return False
 

@@ -36,10 +36,22 @@ _limite_global = LimitadorPorClave(maximo=60, segundos=60 * 60)
 _bloqueo_login = BloqueoPorIntentos(
     maximo=configuracion.LOGIN_MAX_INTENTOS, minutos=configuracion.LOGIN_BLOQUEO_MINUTOS
 )
+# Codigos de recuperacion erroneos seguidos, por correo escrito (exista o no la cuenta).
+# Al llegar al maximo el codigo queda bloqueado; pedir uno nuevo reinicia el conteo.
+_bloqueo_codigo = BloqueoPorIntentos(
+    maximo=configuracion.CODIGO_RESET_MAX_INTENTOS,
+    minutos=configuracion.CODIGO_RESET_EXPIRACION_MINUTOS,
+)
+# Codigos nuevos que se pueden pedir por correo: sin esto, cada pedido regalaria mas intentos.
+_limite_pedidos_codigo = LimitadorPorClave(maximo=3, segundos=15 * 60)
 # Intentos de cambio de contrasena por usuario (frena adivinar la actual con una sesion robada).
 _limite_cambio_contrasena = LimitadorPorClave(maximo=10, segundos=15 * 60)
 
 MENSAJE_CODIGO = "Si el correo esta registrado, recibiras un codigo de recuperacion."
+MENSAJE_CODIGO_BLOQUEADO = (
+    "Demasiados códigos incorrectos: el código quedó bloqueado. Pide uno nuevo."
+)
+MENSAJE_DEMASIADOS_PEDIDOS = "Pediste demasiados códigos. Intenta de nuevo en 15 minutos."
 
 
 def _enviar_codigo(usuario: Usuario, codigo: str) -> bool:
@@ -174,6 +186,13 @@ def olvide_contrasena(
                 detail="Para recibir el codigo necesitas conexion a internet con el servidor.",
             )
 
+    clave = datos.correo.strip().lower()
+    if not _limite_pedidos_codigo.permitir(clave):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=MENSAJE_DEMASIADOS_PEDIDOS
+        )
+    _bloqueo_codigo.limpiar(clave)  # un codigo nuevo trae todos sus intentos
+
     resultado = recuperacion_servicio.solicitar_codigo(
         db=db,
         correo=datos.correo,
@@ -227,6 +246,12 @@ def restablecer_contrasena(
     db: Session = Depends(obtener_db),
 ):
     """Cambiar la contrasena usando el codigo recibido por correo."""
+    clave = datos.correo.strip().lower()
+    bloqueado = HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=MENSAJE_CODIGO_BLOQUEADO
+    )
+    if _bloqueo_codigo.segundos_restantes(clave):
+        raise bloqueado
     ok = recuperacion_servicio.restablecer_contrasena(
         db=db,
         correo=datos.correo,
@@ -236,10 +261,18 @@ def restablecer_contrasena(
         user_agent=request.headers.get("user-agent"),
     )
     if not ok:
+        if _bloqueo_codigo.registrar_fallo(clave):
+            raise bloqueado
+        quedan = _bloqueo_codigo.intentos_restantes(clave)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Código inválido o expirado",
+            detail=(
+                "Código inválido o expirado. "
+                f"Te {'queda' if quedan == 1 else 'quedan'} {quedan} "
+                f"{'intento' if quedan == 1 else 'intentos'}."
+            ),
         )
+    _bloqueo_codigo.limpiar(clave)
     return MensajeRespuesta(mensaje="Contrasena actualizada correctamente")
 
 

@@ -42,10 +42,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     } catch (error) {
       if (mounted) {
         // 503: el ejecutable no pudo llegar al servidor que envía el código.
-        final sinServidor =
-            error is DioException && error.response?.statusCode == 503;
+        // 429: se pidieron demasiados códigos. En ambos el servidor explica qué pasa.
+        final explicado =
+            error is DioException &&
+            const [429, 503].contains(error.response?.statusCode);
         context.mostrarError(
-          sinServidor
+          explicado
               ? mensajeDeError(error)
               : 'No se pudo enviar la solicitud. Intenta de nuevo',
         );
