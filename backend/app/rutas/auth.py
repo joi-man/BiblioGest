@@ -263,14 +263,10 @@ def restablecer_contrasena(
     if not ok:
         if _bloqueo_codigo.registrar_fallo(clave):
             raise bloqueado
-        quedan = _bloqueo_codigo.intentos_restantes(clave)
+        # No se dice cuantos intentos quedan: solo se avisa cuando el codigo se bloquea.
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                "Código inválido o expirado. "
-                f"Te {'queda' if quedan == 1 else 'quedan'} {quedan} "
-                f"{'intento' if quedan == 1 else 'intentos'}."
-            ),
+            detail="Código inválido o expirado",
         )
     _bloqueo_codigo.limpiar(clave)
     return MensajeRespuesta(mensaje="Contrasena actualizada correctamente")

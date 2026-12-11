@@ -61,7 +61,7 @@ void main() {
 
     expect(contenedor.read(authProvider).value, isNull);
     expect(authStateNotifier.avisoAlLogin, contains('inactividad'));
-    expect(authStateNotifier.avisoAlLogin, contains('10 minutos'));
+    expect(authStateNotifier.avisoAlLogin, isNot(contains('minuto')));
   });
 
   testWidgets('antes del plazo la sesión sigue abierta', (tester) async {

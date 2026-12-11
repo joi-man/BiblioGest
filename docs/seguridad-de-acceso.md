@@ -24,7 +24,7 @@ El botón **Cerrar sesión** (menú lateral, o *Perfil* en el móvil) borra el t
 
 ## Bloqueo por inactividad
 
-- Tras **10 minutos** sin tocar la pantalla, mover el puntero, desplazarse ni pulsar teclas, la sesión se **cierra** y se vuelve al inicio de sesión con el aviso «Tu sesión se bloqueó por inactividad (10 minutos). Inicia sesión de nuevo para continuar.».
+- Tras **10 minutos** sin tocar la pantalla, mover el puntero, desplazarse ni pulsar teclas, la sesión se **cierra** y se vuelve al inicio de sesión con el aviso «Tu sesión se bloqueó por inactividad. Inicia sesión de nuevo para continuar.».
 - Para retomar hay que autenticarse otra vez: el token se borra del equipo.
 - Se puede cambiar al compilar: `--dart-define=INACTIVIDAD_MINUTOS=1` (útil para una demostración).
 - Es independiente de la vigencia del token (60 minutos) y de la sesión guardada del navegador (55 minutos).
@@ -39,7 +39,7 @@ En el ejecutable con servidor configurado, si desde la web se **elimina o suspen
 1. En el inicio de sesión: **¿Olvidaste tu contraseña?** → se escribe el correo.
 2. El servidor envía un **código de 6 dígitos** al correo (Brevo). La respuesta es siempre la misma, exista o no el correo.
 3. El código **vence a los 15 minutos** y es de **un solo uso**; un pedido nuevo invalida los anteriores.
-4. Se admiten **5 códigos erróneos**: cada fallo avisa cuántos intentos quedan y al quinto el código queda **bloqueado**; hay que pedir otro.
+4. Se admiten **5 códigos erróneos**: no se muestra cuántos quedan y al quinto el código queda **bloqueado**, con un aviso; hay que pedir otro.
 5. Con el código correcto se elige la nueva contraseña. Se pueden pedir como máximo **3 códigos cada 15 minutos** por correo.
 
 ## Otras protecciones de la cuenta

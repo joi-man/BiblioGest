@@ -35,7 +35,7 @@ Los logs del servidor muestran el resultado de cada envío: `Correo enviado a ..
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
 | POST | `/api/auth/olvide-contrasena` | `{ "correo": "..." }` | `200` con el mismo mensaje exista o no el correo; `429` al cuarto pedido en 15 minutos |
-| POST | `/api/auth/restablecer-contrasena` | `{ "correo", "codigo", "nueva_contrasena" }` | `200` si es correcto; `400` "Código inválido o expirado. Te quedan N intentos."; `429` si el código quedó bloqueado |
+| POST | `/api/auth/restablecer-contrasena` | `{ "correo", "codigo", "nueva_contrasena" }` | `200` si es correcto; `400` "Código inválido o expirado"; `429` si el código quedó bloqueado |
 
 Validaciones: `codigo` son exactamente 6 dígitos; `nueva_contrasena` mínimo 6 caracteres.
 
@@ -49,7 +49,7 @@ El correo se busca **sin distinguir mayúsculas** (al recuperar la contraseña y
 - El código se guarda **hasheado** (bcrypt, igual que las contraseñas), nunca en texto plano.
 - **Vence a los 15 minutos** (`CODIGO_RESET_EXPIRACION_MINUTOS`).
 - **Un solo uso:** al restablecer queda marcado como usado.
-- **Máximo 5 códigos erróneos** (`CODIGO_RESET_MAX_INTENTOS`). Cada fallo avisa cuántos intentos quedan; al quinto el código queda **bloqueado** (ni siquiera el correcto sirve) y hay que pedir uno nuevo.
+- **Máximo 5 códigos erróneos** (`CODIGO_RESET_MAX_INTENTOS`). No se muestra cuántos intentos quedan; al quinto el código queda **bloqueado** (ni siquiera el correcto sirve) y hay que pedir uno nuevo.
 - **Máximo 3 códigos nuevos cada 15 minutos** por correo, para que pedir códigos no regale intentos ilimitados. El cuarto pedido responde `429`.
 - Ambos conteos van por el correo escrito, exista o no la cuenta, así que tampoco revelan qué correos están registrados. Viven en memoria: un reinicio del servidor los borra (el bloqueo del código ya emitido queda guardado en la base).
 - Pedir un código nuevo **invalida los anteriores**.

@@ -94,16 +94,13 @@ def _codigo_distinto(codigo):
     return "000000" if codigo != "000000" else "111111"
 
 
-def test_cada_codigo_erroneo_avisa_cuantos_intentos_quedan(cliente, db, estudiante):
+def test_antes_del_bloqueo_no_se_dice_cuantos_intentos_quedan(cliente, db, estudiante):
     malo = _codigo_distinto(pedir(db, estudiante))
 
-    primero = _probar(cliente, estudiante.correo_electronico, malo)
-    for _ in range(2):
-        _probar(cliente, estudiante.correo_electronico, malo)
-    cuarto = _probar(cliente, estudiante.correo_electronico, malo)
+    respuestas = [_probar(cliente, estudiante.correo_electronico, malo) for _ in range(4)]
 
-    assert primero.status_code == 400 and "Te quedan 4 intentos" in primero.json()["detail"]
-    assert "Te queda 1 intento." in cuarto.json()["detail"]
+    assert {r.status_code for r in respuestas} == {400}
+    assert {r.json()["detail"] for r in respuestas} == {"Código inválido o expirado"}
 
 
 def test_el_quinto_codigo_erroneo_bloquea_aunque_luego_sea_correcto(cliente, db, estudiante):
