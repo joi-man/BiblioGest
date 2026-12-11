@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/theme/colores_app.dart';
 import 'package:frontend/features/core/widgets/boton_modo_tema.dart';
+import 'package:frontend/features/sincronizacion/presentation/widgets/indicador_modo_equipo.dart';
 
 /// Plantilla visual de las pantallas de acceso (login y recuperación).
 ///
@@ -44,6 +45,11 @@ class PanelAutenticacion extends StatelessWidget {
                           top: 12,
                           right: 12,
                           child: BotonModoTema(),
+                        ),
+                        const Positioned(
+                          top: 16,
+                          left: 16,
+                          child: IndicadorModoEquipo(),
                         ),
                         Center(
                           child: SingleChildScrollView(

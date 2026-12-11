@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'actualizador_personal.dart';
+import 'menu_lateral.dart';
 import '../core/local/modo_local.dart';
 import '../core/platform/plataforma.dart';
 import '../core/theme/colores_app.dart';
@@ -136,9 +137,6 @@ class ShellNavegacion extends ConsumerWidget {
   /// Ancho a partir del cual se usa el menú lateral.
   static const double _anchoMinimoEscritorio = 900;
 
-  /// Altura bajo la cual el menú lateral muestra solo el texto del destino activo.
-  static const double _alturaMinimaConTextos = 900;
-
   /// Índice del destino cuya ruta coincide con la ubicación actual.
   int _indiceSeleccionado(
     BuildContext context,
@@ -183,13 +181,7 @@ class ShellNavegacion extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, restricciones) {
         if (restricciones.maxWidth >= _anchoMinimoEscritorio) {
-          // En ventanas bajas, solo el destino activo lleva texto: así caben todos.
-          return _conMenuLateral(
-            context,
-            destinos,
-            indice,
-            compacto: restricciones.maxHeight < _alturaMinimaConTextos,
-          );
+          return _conMenuLateral(context, destinos, indice);
         }
         return _conBarraInferior(context, destinos, indice);
       },
@@ -199,52 +191,27 @@ class ShellNavegacion extends ConsumerWidget {
   Widget _conMenuLateral(
     BuildContext context,
     List<DestinoNavegacion> destinos,
-    int indice, {
-    bool compacto = false,
-  }) {
+    int indice,
+  ) {
     final colores = context.colores;
 
     return Scaffold(
       body: Row(
         children: [
-          NavigationRail(
-            selectedIndex: indice,
-            onDestinationSelected: (i) => _alSeleccionar(context, destinos, i),
-            labelType: compacto
-                ? NavigationRailLabelType.selected
-                : NavigationRailLabelType.all,
-            leading: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Text(
-                'BiblioGest',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(color: colores.acento),
-              ),
+          MenuLateral(
+            destinos: destinos,
+            indice: indice,
+            alSeleccionar: (i) => _alSeleccionar(context, destinos, i),
+            encabezado: Text(
+              'BiblioGest',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(color: colores.acento),
             ),
-            trailing: Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const IndicadorConexion(),
-                      const MenuPerfil(),
-                    ],
-                  ),
-                ),
-              ),
+            pie: const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [IndicadorConexion(), MenuPerfil()],
             ),
-            destinations: [
-              for (final d in destinos)
-                NavigationRailDestination(
-                  icon: Icon(d.icono),
-                  selectedIcon: Icon(d.iconoActivo),
-                  label: Text(d.etiqueta),
-                ),
-            ],
           ),
           VerticalDivider(width: 1, color: colores.linea),
           Expanded(child: hijo),

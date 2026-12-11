@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/network/dio_client.dart';
 import 'package:go_router/go_router.dart';
@@ -96,6 +97,9 @@ class _SincronizacionScreenState extends ConsumerState<SincronizacionScreen> {
     authStateNotifier.avisoAlLogin = aviso;
     ref.read(authProvider.notifier).logout();
     context.go('/login');
+    // Con la ventana minimizada Flutter no dibuja solo: fuerza el cuadro para que
+    // el inicio de sesión aparezca al instante.
+    SchedulerBinding.instance.scheduleForcedFrame();
   }
 
   @override
