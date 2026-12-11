@@ -26,6 +26,8 @@ def incumplimientos(contrasena: str) -> List[str]:
         faltan.append("una letra mayuscula")
     if not re.search(r"\d", contrasena):
         faltan.append("un numero")
+    if not re.search(r"[^A-Za-z0-9\s]", contrasena):
+        faltan.append("un simbolo (por ejemplo - # ! @ $ %)")
     if contrasena != contrasena.strip():
         faltan.append("sin espacios al inicio ni al final")
     return faltan

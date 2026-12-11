@@ -201,14 +201,15 @@ void main() {
     // Cumple minúscula, sin espacios y largo máximo.
     expect(find.byIcon(Icons.check_circle_outline), findsNWidgets(3));
 
-    await tester.enterText(find.byType(TextFormField), 'Abcdef12');
+    await tester.enterText(find.byType(TextFormField), 'Abcdef1-');
     await tester.pump();
-    expect(find.byIcon(Icons.check_circle_outline), findsNWidgets(6));
+    expect(find.byIcon(Icons.check_circle_outline), findsNWidgets(7));
   });
 
   test('la política rechaza lo débil y acepta lo que cumple todo', () {
     expect(validarContrasenaNueva('abcdefgh'), isNotNull);
-    expect(validarContrasenaNueva('Abcdefg1'), isNull);
+    expect(validarContrasenaNueva('Abcdefg1'), contains('símbolo'));
+    expect(validarContrasenaNueva('Abcdefg-1'), isNull);
     expect(validarContrasenaNueva('Ab1'), contains('8 caracteres'));
   });
 

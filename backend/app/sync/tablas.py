@@ -7,6 +7,7 @@ from app.modelos.bitacora import BitacoraAccion
 from app.modelos.categoria import Categoria
 from app.modelos.devolucion import Devolucion
 from app.modelos.material import Material
+from app.modelos.multa import Multa
 from app.modelos.prestamo_cabecera import PrestamoCabecera
 from app.modelos.prestamo_detalle import PrestamoDetalle
 from app.modelos.usuario import Usuario
@@ -41,6 +42,7 @@ TABLAS: Tuple[TablaSync, ...] = (
     TablaSync("prestamos_cabecera", PrestamoCabecera, "Prestamo", "estado"),
     TablaSync("prestamos_detalle", PrestamoDetalle, "Item de prestamo", "id"),
     TablaSync("devoluciones", Devolucion, "Devolucion", "condicion"),
+    TablaSync("multas", Multa, "Multa", "motivo"),
     TablaSync(
         "bitacora_acciones",
         BitacoraAccion,

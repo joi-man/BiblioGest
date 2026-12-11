@@ -74,7 +74,8 @@ Cada etiqueta apunta al commit que mejor representa esa versión. Hasta la 0.9 e
 | `v0.18.0` | `ec28df1` | 2026-10-26 | Bloqueo temporal por intentos fallidos, bloqueo por inactividad y tope de 10 días para registrar una devolución con fecha pasada |
 | `v0.18.1` | `d5aa06f` | 2026-12-10 | El equipo de Windows sincroniza usuarios y contraseñas al iniciar sesión y cierra la sesión si el servidor elimina o suspende al usuario |
 | `v0.19.0` | `43a5815` | 2026-12-11 | Copias locales y paso entre local y servidor, accesos rápidos de fecha en reportes, límite de códigos de recuperación y configuración de inactividad |
-| `v0.19.1` | _por asignar_ | 2026-12-11 | Corrige el formulario de material sin categorías y pagina la lista de copias |
+| `v0.19.1` | `f21056f` | 2026-12-11 | Corrige el formulario de material sin categorías y pagina la lista de copias |
+| `v0.20.0` | _por asignar_ | 2026-12-12 | Multas como sanciones que bloquean préstamos, menú de perfil, copias en pestaña, política de contraseñas con símbolo |
 
 ## Qué no se versiona
 

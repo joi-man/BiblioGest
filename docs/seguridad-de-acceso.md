@@ -54,7 +54,7 @@ En el ejecutable con servidor configurado, si desde la web se **elimina o suspen
 Toda contraseña **nueva** (crear un usuario, cambiarla, restablecerla por correo o crear el primer administrador de un equipo) debe tener:
 
 - Entre 8 y 72 caracteres, sin espacios al inicio ni al final.
-- Una letra minúscula, una mayúscula y un número.
+- Una letra minúscula, una mayúscula, un número y un símbolo (por ejemplo `- # ! @ $ %`).
 
 Mientras se escribe, la aplicación marca qué reglas ya se cumplen, y cada campo de contraseña tiene su propio botón para verla u ocultarla. El servidor aplica las mismas reglas y responde `422` si no se cumplen (`backend/app/core/politica_contrasena.py`; la copia del lado de la aplicación está en `frontend/lib/features/core/politica_contrasena.dart`: hay que mantenerlas iguales).
 

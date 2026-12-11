@@ -32,6 +32,7 @@ mixin _$Usuario {
   String get rol => throw _privateConstructorUsedError;
   String? get telefono => throw _privateConstructorUsedError;
   bool get activo => throw _privateConstructorUsedError;
+  bool get multado => throw _privateConstructorUsedError;
 
   /// Serializes this Usuario to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -57,6 +58,7 @@ abstract class $UsuarioCopyWith<$Res> {
     String rol,
     String? telefono,
     bool activo,
+    bool multado,
   });
 }
 
@@ -84,6 +86,7 @@ class _$UsuarioCopyWithImpl<$Res, $Val extends Usuario>
     Object? rol = null,
     Object? telefono = freezed,
     Object? activo = null,
+    Object? multado = null,
   }) {
     return _then(
       _value.copyWith(
@@ -123,6 +126,10 @@ class _$UsuarioCopyWithImpl<$Res, $Val extends Usuario>
                 ? _value.activo
                 : activo // ignore: cast_nullable_to_non_nullable
                       as bool,
+            multado: null == multado
+                ? _value.multado
+                : multado // ignore: cast_nullable_to_non_nullable
+                      as bool,
           )
           as $Val,
     );
@@ -147,6 +154,7 @@ abstract class _$$UsuarioImplCopyWith<$Res> implements $UsuarioCopyWith<$Res> {
     String rol,
     String? telefono,
     bool activo,
+    bool multado,
   });
 }
 
@@ -173,6 +181,7 @@ class __$$UsuarioImplCopyWithImpl<$Res>
     Object? rol = null,
     Object? telefono = freezed,
     Object? activo = null,
+    Object? multado = null,
   }) {
     return _then(
       _$UsuarioImpl(
@@ -212,6 +221,10 @@ class __$$UsuarioImplCopyWithImpl<$Res>
             ? _value.activo
             : activo // ignore: cast_nullable_to_non_nullable
                   as bool,
+        multado: null == multado
+            ? _value.multado
+            : multado // ignore: cast_nullable_to_non_nullable
+                  as bool,
       ),
     );
   }
@@ -230,6 +243,7 @@ class _$UsuarioImpl implements _Usuario {
     required this.rol,
     this.telefono,
     this.activo = true,
+    this.multado = false,
   });
 
   factory _$UsuarioImpl.fromJson(Map<String, dynamic> json) =>
@@ -256,10 +270,13 @@ class _$UsuarioImpl implements _Usuario {
   @override
   @JsonKey()
   final bool activo;
+  @override
+  @JsonKey()
+  final bool multado;
 
   @override
   String toString() {
-    return 'Usuario(id: $id, username: $username, correoElectronico: $correoElectronico, numeroDocumento: $numeroDocumento, nombre: $nombre, apellido: $apellido, rol: $rol, telefono: $telefono, activo: $activo)';
+    return 'Usuario(id: $id, username: $username, correoElectronico: $correoElectronico, numeroDocumento: $numeroDocumento, nombre: $nombre, apellido: $apellido, rol: $rol, telefono: $telefono, activo: $activo, multado: $multado)';
   }
 
   @override
@@ -280,7 +297,8 @@ class _$UsuarioImpl implements _Usuario {
             (identical(other.rol, rol) || other.rol == rol) &&
             (identical(other.telefono, telefono) ||
                 other.telefono == telefono) &&
-            (identical(other.activo, activo) || other.activo == activo));
+            (identical(other.activo, activo) || other.activo == activo) &&
+            (identical(other.multado, multado) || other.multado == multado));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -296,6 +314,7 @@ class _$UsuarioImpl implements _Usuario {
     rol,
     telefono,
     activo,
+    multado,
   );
 
   /// Create a copy of Usuario
@@ -324,6 +343,7 @@ abstract class _Usuario implements Usuario {
     required final String rol,
     final String? telefono,
     final bool activo,
+    final bool multado,
   }) = _$UsuarioImpl;
 
   factory _Usuario.fromJson(Map<String, dynamic> json) = _$UsuarioImpl.fromJson;
@@ -348,6 +368,8 @@ abstract class _Usuario implements Usuario {
   String? get telefono;
   @override
   bool get activo;
+  @override
+  bool get multado;
 
   /// Create a copy of Usuario
   /// with the given fields replaced by the non-null parameter values.

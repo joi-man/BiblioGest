@@ -12,7 +12,7 @@ def pedir(db, usuario):
     return codigo
 
 
-def restablecer(db, usuario, codigo, clave="NuevaClave1"):
+def restablecer(db, usuario, codigo, clave="NuevaClave-1"):
     return recuperacion.restablecer_contrasena(db, usuario.correo_electronico, codigo, clave)
 
 
@@ -30,7 +30,7 @@ def test_con_el_codigo_correcto_se_cambia_la_contrasena(cliente, db, estudiante)
     assert restablecer(db, estudiante, codigo) is True
 
     entrar = cliente.post(
-        "/api/auth/login", json={"correo_o_usuario": estudiante.username, "contrasena": "NuevaClave1"}
+        "/api/auth/login", json={"correo_o_usuario": estudiante.username, "contrasena": "NuevaClave-1"}
     )
     assert entrar.status_code == 200
 
@@ -86,7 +86,7 @@ def test_una_cuenta_suspendida_no_recibe_codigo(db, estudiante):
 def _probar(cliente, correo, codigo):
     return cliente.post(
         "/api/auth/restablecer-contrasena",
-        json={"correo": correo, "codigo": codigo, "nueva_contrasena": "NuevaClave1"},
+        json={"correo": correo, "codigo": codigo, "nueva_contrasena": "NuevaClave-1"},
     )
 
 

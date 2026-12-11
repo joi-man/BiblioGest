@@ -14,6 +14,7 @@ from app.rutas.dependencias_listados import (
     respuesta_de_descarga,
 )
 from app.servicios import usuario_servicio
+from app.servicios.prestamos import sancion_servicio
 from app.servicios.exportacion.exportador import exportar
 from app.servicios.exportacion.tabla_exportable import MAX_FILAS_EXPORTACION
 from app.servicios.exportacion.usuarios_exportacion import tabla_de_usuarios
@@ -54,9 +55,11 @@ def buscar_usuarios(
     usuarios, total = usuario_servicio.buscar_usuarios(
         db, paginacion.pagina, paginacion.tamano, texto=q, rol=rol, activo=activo
     )
-    return armar_pagina(
-        [UsuarioRespuesta.model_validate(u) for u in usuarios], total, paginacion
-    )
+    multados = sancion_servicio.ids_con_multa_vigente(db, [u.id for u in usuarios])
+    respuestas = [UsuarioRespuesta.model_validate(u) for u in usuarios]
+    for respuesta in respuestas:
+        respuesta.multado = respuesta.id in multados
+    return armar_pagina(respuestas, total, paginacion)
 
 
 @router.get("/exportar")

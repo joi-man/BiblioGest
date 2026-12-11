@@ -112,7 +112,7 @@ def test_el_equipo_pide_al_servidor_que_envie_el_codigo(cliente, admin, equipo, 
     # El código enviado es el que vale en este equipo.
     r = cliente.post(
         "/api/auth/restablecer-contrasena",
-        json={"correo": admin.correo_electronico, "codigo": codigo, "nueva_contrasena": "NuevaClave1"},
+        json={"correo": admin.correo_electronico, "codigo": codigo, "nueva_contrasena": "NuevaClave-1"},
     )
     assert r.status_code == 200
 

@@ -7,7 +7,7 @@ from tests.conftest import encabezados
 
 @pytest.mark.parametrize(
     "contrasena",
-    ["Abcdef12", "Segura123", "Clave12345", "Una frase Larga 1"],
+    ["Abcdef1-", "Segura-123", "Clave#12345", "Una frase Larga 1!"],
 )
 def test_contrasenas_validas(contrasena):
     assert incumplimientos(contrasena) == []
@@ -16,12 +16,13 @@ def test_contrasenas_validas(contrasena):
 @pytest.mark.parametrize(
     "contrasena, falta",
     [
-        ("Ab1", "8 caracteres"),
-        ("abcdefg1", "mayuscula"),
-        ("ABCDEFG1", "minuscula"),
-        ("Abcdefgh", "numero"),
-        (" Abcdef12", "espacios"),
-        ("Aa1" + "x" * 70, "72"),
+        ("Ab1-", "8 caracteres"),
+        ("Abcdefg1", "simbolo"),
+        ("abcdef1-", "mayuscula"),
+        ("ABCDEF1-", "minuscula"),
+        ("Abcdefg-", "numero"),
+        (" Abcdef1-", "espacios"),
+        ("Aa1-" + "x" * 70, "72"),
     ],
 )
 def test_contrasenas_invalidas(contrasena, falta):

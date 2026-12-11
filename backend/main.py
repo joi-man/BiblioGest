@@ -14,6 +14,7 @@ from app.rutas import (
     dashboard,
     devoluciones,
     local,
+    multas,
     materiales,
     prestamos,
     reportes,
@@ -76,6 +77,7 @@ app.include_router(autores.router)
 app.include_router(solicitudes.router)
 app.include_router(prestamos.router)
 app.include_router(devoluciones.router)
+app.include_router(multas.router)
 app.include_router(dashboard.router)
 app.include_router(reportes.router)
 app.include_router(sync.router)

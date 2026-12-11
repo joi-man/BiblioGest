@@ -17,6 +17,7 @@ _$UsuarioImpl _$$UsuarioImplFromJson(Map<String, dynamic> json) =>
       rol: json['rol'] as String,
       telefono: json['telefono'] as String?,
       activo: json['activo'] as bool? ?? true,
+      multado: json['multado'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$$UsuarioImplToJson(_$UsuarioImpl instance) =>
@@ -30,4 +31,5 @@ Map<String, dynamic> _$$UsuarioImplToJson(_$UsuarioImpl instance) =>
       'rol': instance.rol,
       'telefono': instance.telefono,
       'activo': instance.activo,
+      'multado': instance.multado,
     };

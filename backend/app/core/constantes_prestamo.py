@@ -50,3 +50,25 @@ MIN_CARACTERES_MOTIVO_FECHA = 10
 MAX_DIAS_RETIRO_ANTICIPADO = 7
 # Margen para el desfase entre el reloj del equipo y el del servidor.
 TOLERANCIA_RELOJ_SEGUNDOS = 120
+
+# Multas (sanciones). El sistema solo las registra y bloquea nuevos prestamos.
+MULTA_REPOSICION = "reposicion"  # bloquea hasta que se cumpla
+MULTA_SUSPENSION = "suspension"  # bloquea hasta una fecha
+TIPOS_MULTA = (MULTA_REPOSICION, MULTA_SUSPENSION)
+
+MULTA_PENDIENTE = "pendiente"
+MULTA_CUMPLIDA = "cumplida"
+MULTA_ANULADA = "anulada"
+
+MOTIVOS_MULTA = ("retraso", CONDICION_DANO_MENOR, CONDICION_DANO_MAYOR, CONDICION_PERDIDO, "otro")
+
+# Como se cumplio una multa de reposicion.
+RESOLUCIONES_MULTA = (
+    "devolvio_material",
+    "repuso_material",
+    "pago_costo",
+    "entrego_nuevo",
+    "otra",
+)
+
+MAX_DIAS_SUSPENSION = 365

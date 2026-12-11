@@ -25,6 +25,7 @@ from app.servicios.prestamos import (
     estado_prestamo_servicio,
     material_estado_servicio,
     multa_servicio,
+    sancion_servicio,
 )
 
 _SEGUNDOS_POR_DIA = 86400
@@ -161,6 +162,9 @@ def devolver_items(
             multa_monto=multa_servicio.calcular_multa(dias, item.condicion, material),
         )
         material_estado_servicio.recibir(material, item.condicion)
+        sancion_servicio.multar_por_devolucion(
+            db, personal, prestamo.usuario_id, detalle.id, item.condicion
+        )
 
     estado_prestamo_servicio.recalcular(prestamo, ahora, fecha_devolucion_real=recibido_en)
     material_estado_servicio.recalcular(db, list(materiales.values()), ahora)

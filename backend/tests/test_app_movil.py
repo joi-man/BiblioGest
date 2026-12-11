@@ -260,24 +260,25 @@ def iniciar_sesion(cliente, usuario, contrasena):
 def test_cambiar_la_contrasena_permite_entrar_con_la_nueva_y_no_con_la_vieja(
     cliente, estudiante
 ):
-    assert cambiar(cliente, estudiante, "Clave12345", "NuevaClave99").status_code == 200
+    assert cambiar(cliente, estudiante, "Clave12345", "NuevaClave-99").status_code == 200
 
-    assert iniciar_sesion(cliente, estudiante, "NuevaClave99").status_code == 200
+    assert iniciar_sesion(cliente, estudiante, "NuevaClave-99").status_code == 200
     assert iniciar_sesion(cliente, estudiante, "Clave12345").status_code == 401
 
 
 def test_cambiar_la_contrasena_con_la_actual_incorrecta_falla(cliente, estudiante):
-    respuesta = cambiar(cliente, estudiante, "no-es-esta", "NuevaClave99")
+    respuesta = cambiar(cliente, estudiante, "no-es-esta", "NuevaClave-99")
 
     assert respuesta.status_code == 400
     assert iniciar_sesion(cliente, estudiante, "Clave12345").status_code == 200
 
 
-def test_la_nueva_contrasena_debe_ser_distinta_y_tener_al_menos_6_caracteres(
+def test_la_nueva_contrasena_debe_ser_distinta_y_cumplir_la_politica(
     cliente, estudiante
 ):
-    assert cambiar(cliente, estudiante, "Clave12345", "Clave12345").status_code == 400
-    assert cambiar(cliente, estudiante, "Clave12345", "abc").status_code == 422
+    assert cambiar(cliente, estudiante, "Clave12345", "Clave-12345").status_code == 200
+    assert cambiar(cliente, estudiante, "Clave-12345", "Clave-12345").status_code == 400
+    assert cambiar(cliente, estudiante, "Clave-12345", "abc").status_code == 422
 
 
 def test_cambiar_la_contrasena_exige_sesion(cliente):

@@ -53,6 +53,8 @@ class UsuarioActualizar(BaseModel):
 class UsuarioRespuesta(UsuarioBase):
     id: UUID
     activo: bool
+    # True si tiene una multa vigente (solo se calcula en el listado paginado).
+    multado: bool = False
     fecha_creacion: Optional[datetime] = None
     fecha_actualizacion: Optional[datetime] = None
 

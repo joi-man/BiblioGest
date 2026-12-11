@@ -12,7 +12,7 @@ DATOS_ADMIN = {
     "numero_documento": "1234567",
     "nombre": "Marta",
     "apellido": "Gomez",
-    "contrasena": "Segura123",
+    "contrasena": "Segura-123",
 }
 
 
@@ -51,7 +51,7 @@ def _conectar(equipo, usuario="admin", clave=CLAVE_ADMIN, reemplazar=False, head
 
 def _entrar_como_bibliotecaria(equipo):
     token = equipo.http.post(
-        "/api/auth/login", json={"correo_o_usuario": "bibliotecaria", "contrasena": "Segura123"}
+        "/api/auth/login", json={"correo_o_usuario": "bibliotecaria", "contrasena": "Segura-123"}
     ).json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
 
@@ -69,7 +69,7 @@ def test_modo_solo_local_crea_el_administrador_y_permite_entrar(equipo_nuevo):
     assert r.status_code == 200 and r.json()["configurado"] is True
 
     login = equipo_nuevo.http.post(
-        "/api/auth/login", json={"correo_o_usuario": "bibliotecaria", "contrasena": "Segura123"}
+        "/api/auth/login", json={"correo_o_usuario": "bibliotecaria", "contrasena": "Segura-123"}
     )
     assert login.status_code == 200 and login.json()["usuario"]["rol"] == "admin"
 
@@ -191,14 +191,14 @@ def _cambiar_en_servidor(servidor, username, **cambios):
 
 
 def test_el_login_trae_la_contrasena_cambiada_en_el_servidor(equipo_unido, servidor):
-    _cambiar_en_servidor(servidor, "admin", contrasena="NuevaClave99")
+    _cambiar_en_servidor(servidor, "admin", contrasena="NuevaClave-99")
 
     antigua = _login(equipo_unido, "admin", CLAVE_ADMIN)
-    nueva = _login(equipo_unido, "admin", "NuevaClave99")
+    nueva = _login(equipo_unido, "admin", "NuevaClave-99")
 
     assert antigua.status_code == 401
     assert nueva.status_code == 200
-    assert equipo_unido.credenciales.obtener() == ("admin", "NuevaClave99")
+    assert equipo_unido.credenciales.obtener() == ("admin", "NuevaClave-99")
 
 
 def test_el_login_trae_los_usuarios_creados_en_el_servidor(equipo_unido, servidor):
@@ -243,7 +243,7 @@ def test_la_sincronizacion_olvida_credenciales_que_el_servidor_rechaza(equipo_un
     from app.sync.cliente_central import ErrorCredenciales
 
     _login(equipo_unido, "admin", CLAVE_ADMIN)
-    _cambiar_en_servidor(servidor, "admin", contrasena="NuevaClave99")
+    _cambiar_en_servidor(servidor, "admin", contrasena="NuevaClave-99")
 
     with pytest.raises(ErrorCredenciales):
         equipo_unido.motor.sincronizar()
@@ -298,10 +298,10 @@ def test_si_suspenden_al_usuario_con_sesion_abierta_el_estado_avisa(equipo_unido
 
 def test_iniciar_sesion_de_nuevo_borra_el_aviso_de_sesion_rechazada(equipo_unido, servidor):
     _login(equipo_unido, "admin", CLAVE_ADMIN)
-    _cambiar_en_servidor(servidor, "admin", contrasena="NuevaClave99")
+    _cambiar_en_servidor(servidor, "admin", contrasena="NuevaClave-99")
     with pytest.raises(Exception):
         equipo_unido.motor.sincronizar()
 
-    _login(equipo_unido, "admin", "NuevaClave99")
+    _login(equipo_unido, "admin", "NuevaClave-99")
 
     assert equipo_unido.http.get("/api/local/estado").json()["sesion_rechazada"] is None
