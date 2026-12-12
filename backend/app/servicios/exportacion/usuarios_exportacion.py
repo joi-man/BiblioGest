@@ -13,9 +13,11 @@ def tabla_de_usuarios(
     busqueda: Optional[str] = None,
     rol: Optional[str] = None,
     activo: Optional[bool] = None,
+    multado: Optional[bool] = None,
 ) -> TablaExportable:
     """Una fila por usuario, con la descripcion de los filtros usados."""
     estado = None if activo is None else ("Activo" if activo else "Inactivo")
+    con_multa = None if multado is None else ("Con multa vigente" if multado else "Sin multa")
     filas = [
         [
             u.numero_documento,
@@ -33,5 +35,5 @@ def tabla_de_usuarios(
         titulo="Usuarios de BiblioGest",
         columnas=COLUMNAS,
         filas=filas,
-        descripcion=describir_filtros(busqueda=busqueda, rol=rol, estado=estado) + f" | Total: {len(filas)}",
+        descripcion=describir_filtros(busqueda=busqueda, rol=rol, estado=estado, multa=con_multa) + f" | Total: {len(filas)}",
     )

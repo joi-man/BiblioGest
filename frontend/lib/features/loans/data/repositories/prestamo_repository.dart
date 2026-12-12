@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
+import 'package:frontend/core/archivos/formato_exportacion.dart';
 import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/network/dio_client.dart';
@@ -180,5 +183,25 @@ class PrestamoRepository {
 
   List<Prestamo> _aPrestamos(dynamic datos) {
     return (datos as List).map((json) => Prestamo.fromJson(json)).toList();
+  }
+
+  /// Descarga el listado completo con los mismos filtros y orden de la pantalla.
+  Future<Uint8List> exportar(
+    FormatoExportacion formato, {
+    List<EstadoPrestamo> estados = const [],
+    String? texto,
+    bool masAntiguosPrimero = false,
+  }) async {
+    final respuesta = await _dio.get<List<int>>(
+      '/api/prestamos/exportar',
+      queryParameters: {
+        if (estados.isNotEmpty) 'estado': estados.map((e) => e.valor).toList(),
+        if (texto != null && texto.trim().isNotEmpty) 'q': texto.trim(),
+        if (masAntiguosPrimero) 'mas_antiguos_primero': true,
+        'formato': formato.extension,
+      },
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(respuesta.data!);
   }
 }

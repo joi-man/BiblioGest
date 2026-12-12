@@ -49,6 +49,7 @@ def buscar_usuarios(
     q: Optional[str] = Query(None, description="Texto a buscar en nombre, usuario, correo o documento"),
     rol: Optional[str] = Query(None, description="admin, bibliotecario o estudiante"),
     activo: Optional[bool] = Query(None, description="Filtra por usuarios activos o inactivos"),
+    multado: Optional[bool] = Query(None, description="true: con multa vigente; false: sin ella"),
     paginacion: ParametrosPagina = Depends(parametros_pagina),
     orden: Orden = Depends(parametros_orden),
     db: Session = Depends(obtener_db),
@@ -56,7 +57,7 @@ def buscar_usuarios(
 ):
     """Una pagina de usuarios con busqueda, filtros y orden por columna."""
     usuarios, total = usuario_servicio.buscar_usuarios(
-        db, paginacion.pagina, paginacion.tamano, texto=q, rol=rol, activo=activo, orden=orden
+        db, paginacion.pagina, paginacion.tamano, texto=q, rol=rol, activo=activo, orden=orden, multado=multado
     )
     multados = sancion_servicio.ids_con_multa_vigente(db, [u.id for u in usuarios])
     respuestas = [UsuarioRespuesta.model_validate(u) for u in usuarios]
@@ -71,14 +72,16 @@ def exportar_usuarios(
     q: Optional[str] = Query(None),
     rol: Optional[str] = Query(None),
     activo: Optional[bool] = Query(None),
+    multado: Optional[bool] = Query(None),
+    orden: Orden = Depends(parametros_orden),
     db: Session = Depends(obtener_db),
     usuario: Usuario = Depends(require_role(["admin", "bibliotecario"])),
 ):
-    """Descarga todos los usuarios que cumplen el filtro (no solo una pagina)."""
+    """Descarga todos los usuarios que cumplen el filtro, en el orden pedido (no solo una pagina)."""
     usuarios = usuario_servicio.listar_usuarios(
-        db, texto=q, rol=rol, activo=activo, limite=MAX_FILAS_EXPORTACION
+        db, texto=q, rol=rol, activo=activo, limite=MAX_FILAS_EXPORTACION, orden=orden, multado=multado
     )
-    tabla = tabla_de_usuarios(usuarios, busqueda=q, rol=rol, activo=activo)
+    tabla = tabla_de_usuarios(usuarios, busqueda=q, rol=rol, activo=activo, multado=multado)
     return respuesta_de_descarga(exportar(tabla, formato, "usuarios"))
 
 

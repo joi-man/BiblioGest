@@ -37,6 +37,7 @@ class FiltrosUsuarios extends StatelessWidget {
         ),
         SizedBox(width: 190, child: _selectorRol()),
         SizedBox(width: 170, child: _selectorEstado()),
+        SizedBox(width: 190, child: _selectorMulta()),
       ],
     );
   }
@@ -52,6 +53,21 @@ class FiltrosUsuarios extends StatelessWidget {
           DropdownMenuItem(value: rol.key, child: Text(rol.value)),
       ],
       onChanged: (rol) => alCambiar(consulta.conFiltros(rol: () => rol)),
+    );
+  }
+
+  Widget _selectorMulta() {
+    return DropdownButtonFormField<bool?>(
+      value: consulta.multado,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Multas'),
+      items: const [
+        DropdownMenuItem(value: null, child: Text('Todos')),
+        DropdownMenuItem(value: true, child: Text('Con multa vigente')),
+        DropdownMenuItem(value: false, child: Text('Sin multa')),
+      ],
+      onChanged: (multado) =>
+          alCambiar(consulta.conFiltros(multado: () => multado)),
     );
   }
 

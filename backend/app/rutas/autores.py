@@ -11,7 +11,16 @@ from app.esquemas.paginacion import Pagina
 from app.modelos.autor import Autor
 from app.modelos.usuario import Usuario
 from app.core.ordenamiento import Orden
-from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_pagina, parametros_orden
+from app.rutas.dependencias_listados import (
+    ParametrosPagina,
+    armar_pagina,
+    parametros_orden,
+    parametros_pagina,
+    respuesta_de_descarga,
+)
+from app.servicios.exportacion.exportador import exportar
+from app.servicios.exportacion.listados_exportacion import tabla_de_autores
+from app.servicios.exportacion.tabla_exportable import MAX_FILAS_EXPORTACION
 from app.servicios.autores import autor_servicio
 
 router = APIRouter(prefix="/api/autores", tags=["Autores"])
@@ -55,6 +64,20 @@ def buscar_autores(
     """Una pagina de autores con el numero de materiales de cada uno."""
     autores, total = autor_servicio.buscar_autores(db, paginacion.pagina, paginacion.tamano, q, orden)
     return armar_pagina(_con_cantidades(db, autores), total, paginacion)
+
+
+@router.get("/exportar")
+def exportar_autores(
+    formato: str = Query("xlsx", description="xlsx, pdf o csv"),
+    q: Optional[str] = Query(None),
+    orden: Orden = Depends(parametros_orden),
+    db: Session = Depends(obtener_db),
+    usuario: Usuario = Depends(require_role(PERSONAL)),
+):
+    """Descarga todos los autores que cumplen la busqueda, en el orden pedido."""
+    autores = autor_servicio.listar_autores(db, q, MAX_FILAS_EXPORTACION, orden)
+    cantidades = autor_servicio.contar_materiales(db, [a.id for a in autores])
+    return respuesta_de_descarga(exportar(tabla_de_autores(autores, cantidades, q), formato, "autores"))
 
 
 @router.get("/{autor_id}", response_model=AutorRespuesta)

@@ -1,3 +1,5 @@
+import 'package:frontend/features/bitacora/data/bitacora_repository.dart';
+import 'package:frontend/features/core/widgets/boton_exportar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/utils/formato_fecha.dart';
@@ -101,6 +103,19 @@ class _BitacoraScreenState extends ConsumerState<BitacoraScreen> {
             titulo: 'Bitácora',
             subtitulo: 'Quién hizo qué y cuándo',
             acciones: [
+              BotonExportar(
+                nombreBase: 'bitacora',
+                obtenerArchivo: (formato) => ref
+                    .read(bitacoraRepositoryProvider)
+                    .exportar(
+                      formato,
+                      accion: _consulta.accion,
+                      texto: _consulta.texto,
+                      desde: _consulta.desde,
+                      hasta: _consulta.hasta,
+                      orden: _consulta.orden,
+                    ),
+              ),
               IconButton(
                 tooltip: 'Actualizar',
                 icon: const Icon(Icons.refresh),

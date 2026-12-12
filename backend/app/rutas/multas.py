@@ -19,7 +19,16 @@ from app.esquemas.paginacion import Pagina
 from app.modelos.usuario import Usuario
 from app.rutas.dependencias_prestamos import vencimientos_al_dia
 from app.core.ordenamiento import Orden
-from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_orden, parametros_pagina
+from app.rutas.dependencias_listados import (
+    ParametrosPagina,
+    armar_pagina,
+    parametros_orden,
+    parametros_pagina,
+    respuesta_de_descarga,
+)
+from app.servicios.exportacion.exportador import exportar
+from app.servicios.exportacion.listados_exportacion import tabla_de_multas
+from app.servicios.exportacion.tabla_exportable import MAX_FILAS_EXPORTACION
 from app.servicios.prestamos import sancion_servicio
 
 router = APIRouter(
@@ -67,6 +76,24 @@ def listar_multas(
         fila.numero_documento = multa.usuario.numero_documento
         filas.append(fila)
     return armar_pagina(filas, total, paginacion)
+
+
+@router.get("/exportar")
+def exportar_multas(
+    formato: str = Query("xlsx", description="xlsx, pdf o csv"),
+    vigentes: bool = Query(True),
+    estado: Optional[str] = Query(None),
+    q: Optional[str] = Query(None),
+    orden: Orden = Depends(parametros_orden),
+    db: Session = Depends(obtener_db),
+    personal: Usuario = Depends(_personal),
+):
+    """Descarga las multas con los mismos filtros y orden de la vista central."""
+    multas = sancion_servicio.listar_todas(
+        db, MAX_FILAS_EXPORTACION, solo_vigentes=vigentes, estado=estado, texto=q, orden=orden
+    )
+    filtro = "Vigentes" if vigentes else {"cumplida": "Cumplidas", "anulada": "Anuladas"}.get(estado or "", "Todas")
+    return respuesta_de_descarga(exportar(tabla_de_multas(multas, filtro, q), formato, "multas"))
 
 
 @router.get("/mias", response_model=ResumenMultas)

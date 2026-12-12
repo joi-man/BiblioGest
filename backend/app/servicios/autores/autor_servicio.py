@@ -40,8 +40,10 @@ def _consulta(texto: Optional[str] = None, orden: Orden = Orden()) -> Select:
     return aplicar_orden(consulta, orden, ORDENABLES, Autor.id)
 
 
-def listar_autores(db: Session, texto: Optional[str] = None, limite: Optional[int] = None) -> List[Autor]:
-    consulta = _consulta(texto)
+def listar_autores(
+    db: Session, texto: Optional[str] = None, limite: Optional[int] = None, orden: Orden = Orden()
+) -> List[Autor]:
+    consulta = _consulta(texto, orden)
     if limite is not None:
         consulta = consulta.limit(limite)
     return list(db.execute(consulta).scalars().all())

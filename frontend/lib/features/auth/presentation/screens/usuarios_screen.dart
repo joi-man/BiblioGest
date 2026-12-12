@@ -119,6 +119,8 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
                       texto: _consulta.texto,
                       rol: _consulta.rol,
                       activo: _consulta.activo,
+                      multado: _consulta.multado,
+                      orden: _consulta.orden,
                     ),
               ),
               FilledButton.icon(

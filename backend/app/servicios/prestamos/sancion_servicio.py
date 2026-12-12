@@ -66,16 +66,13 @@ ORDENABLES = {
 }
 
 
-def buscar(
-    db: Session,
-    pagina: int,
-    tamano: int,
+def _consulta_central(
     solo_vigentes: bool = True,
     estado: Optional[str] = None,
     texto: Optional[str] = None,
     orden: Orden = Orden(),
 ):
-    """Una pagina de multas de todas las personas, con su usuario, para la vista central.
+    """Multas de todas las personas, con su usuario.
 
     `solo_vigentes` deja las que hoy impiden pedir materiales; sin el, `estado` filtra.
     """
@@ -101,7 +98,33 @@ def buscar(
             )
         )
     consulta = consulta.order_by(Multa.fecha_creacion.desc(), Multa.id)
-    return paginar(db, aplicar_orden(consulta, orden, ORDENABLES, Multa.id), pagina, tamano)
+    return aplicar_orden(consulta, orden, ORDENABLES, Multa.id)
+
+
+def buscar(
+    db: Session,
+    pagina: int,
+    tamano: int,
+    solo_vigentes: bool = True,
+    estado: Optional[str] = None,
+    texto: Optional[str] = None,
+    orden: Orden = Orden(),
+):
+    """Una pagina de multas de todas las personas, para la vista central."""
+    return paginar(db, _consulta_central(solo_vigentes, estado, texto, orden), pagina, tamano)
+
+
+def listar_todas(
+    db: Session,
+    limite: int,
+    solo_vigentes: bool = True,
+    estado: Optional[str] = None,
+    texto: Optional[str] = None,
+    orden: Orden = Orden(),
+):
+    """Hasta `limite` multas con los mismos filtros y orden de la vista central (para exportar)."""
+    consulta = _consulta_central(solo_vigentes, estado, texto, orden)
+    return list(db.execute(consulta.limit(limite)).scalars().all())
 
 
 def vigentes_del_usuario(db: Session, usuario_id, ahora: Optional[datetime] = None) -> List[Multa]:

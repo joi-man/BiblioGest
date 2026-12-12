@@ -114,6 +114,7 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
                       estado: _consulta.estado,
                       categoriaId: _consulta.categoriaId,
                       autorId: _consulta.autor?.id,
+                      orden: _consulta.orden,
                     ),
               ),
               FilledButton.icon(

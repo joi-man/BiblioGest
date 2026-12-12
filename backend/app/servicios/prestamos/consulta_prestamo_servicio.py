@@ -98,6 +98,18 @@ def listar_prestamos(
     return list(db.execute(consulta.limit(LIMITE_LISTADO)).scalars().all())
 
 
+def listar_para_exportar(
+    db: Session,
+    limite: int,
+    estados: Optional[Sequence[str]] = None,
+    texto: Optional[str] = None,
+    mas_antiguos_primero: bool = False,
+) -> List[PrestamoCabecera]:
+    """Hasta `limite` prestamos con los mismos filtros y orden del listado (para exportar)."""
+    consulta = _consulta_filtrada(estados, None, texto, mas_antiguos_primero)
+    return list(db.execute(consulta.limit(limite)).scalars().all())
+
+
 def buscar_prestamos(
     db: Session,
     pagina: int,

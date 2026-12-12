@@ -33,6 +33,7 @@ class UsuarioRepository {
     String texto = '',
     String? rol,
     bool? activo,
+    bool? multado,
     int pagina = 1,
     int tamano = 10,
     OrdenGrilla orden = OrdenGrilla.ninguno,
@@ -40,7 +41,7 @@ class UsuarioRepository {
     final respuesta = await _dio.get(
       '/api/usuarios/buscar',
       queryParameters: {
-        ..._filtros(texto, rol, activo),
+        ..._filtros(texto, rol, activo, multado),
         ...orden.parametros,
         'pagina': pagina,
         'tamano': tamano,
@@ -49,17 +50,21 @@ class UsuarioRepository {
     return PaginaResultado.desdeJson(respuesta.data, Usuario.fromJson);
   }
 
-  /// Descarga todos los usuarios que cumplen el filtro (no solo una página).
+  /// Descarga todos los usuarios que cumplen el filtro, en el orden de la grilla
+  /// (no solo una página).
   Future<Uint8List> exportar(
     FormatoExportacion formato, {
     String texto = '',
     String? rol,
     bool? activo,
+    bool? multado,
+    OrdenGrilla orden = OrdenGrilla.ninguno,
   }) async {
     final respuesta = await _dio.get<List<int>>(
       '/api/usuarios/exportar',
       queryParameters: {
-        ..._filtros(texto, rol, activo),
+        ..._filtros(texto, rol, activo, multado),
+        ...orden.parametros,
         'formato': formato.extension,
       },
       options: Options(responseType: ResponseType.bytes),
@@ -68,10 +73,16 @@ class UsuarioRepository {
   }
 
   /// Parámetros de filtro comunes a la búsqueda y a la exportación.
-  Map<String, dynamic> _filtros(String texto, String? rol, bool? activo) => {
+  Map<String, dynamic> _filtros(
+    String texto,
+    String? rol,
+    bool? activo,
+    bool? multado,
+  ) => {
     if (texto.trim().isNotEmpty) 'q': texto.trim(),
     if (rol != null) 'rol': rol,
     if (activo != null) 'activo': activo,
+    if (multado != null) 'multado': multado,
   };
 
   Future<Usuario> obtenerPorId(String id, String token) async {
