@@ -20,7 +20,9 @@ El botón **Cerrar sesión** (menú lateral, o *Perfil* en el móvil) borra el t
 - Un inicio de sesión correcto borra el conteo de fallos.
 - Cada fallo queda en la bitácora (`LOGIN_FALLIDO`).
 
-**Limitaciones:** los contadores están en la memoria del servidor; un reinicio (por ejemplo, cuando Render lo suspende por inactividad) los borra. Alguien que conozca un usuario puede bloquearlo 15 minutos a propósito; es el costo de este tipo de protección. Para demostrarlo con rapidez, basta escribir 5 veces una contraseña incorrecta.
+**Dónde viven los contadores:** en el servidor central, en la base de datos (tabla `intentos_acceso`), así que un reinicio —por ejemplo, cuando Render lo suspende por inactividad— no regala intentos nuevos. El ejecutable de escritorio los lleva en memoria.
+
+**Limitaciones:** alguien que conozca un usuario puede bloquearlo 15 minutos a propósito; es el costo de este tipo de protección. Para demostrarlo con rapidez, basta escribir 5 veces una contraseña incorrecta.
 
 ## Bloqueo por inactividad
 

@@ -19,7 +19,10 @@ Variables de entorno principales:
 |---|---|
 | `BASE_DATOS_URL` | Conexión a Neon |
 | `SECRETO_JWT` | Firma de las sesiones (obligatoria y secreta) |
-| `ORIGENES_PERMITIDOS` | Dominio de la web, para CORS |
+| `ORIGENES_PERMITIDOS` | Dominio de la web, para CORS. En producción se ignora `*` y solo se aceptan los dominios indicados, la web de Vercel de BiblioGest y `localhost` |
+| `ENTORNO` | `produccion` exige una clave de sesión real; en Render se detecta solo (variable `RENDER`) |
+
+**Arranque seguro:** en producción el servidor no arranca si `SECRETO_JWT` es la clave de ejemplo o tiene menos de 32 caracteres. Una clave aleatoria se genera con `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 | `EJECUTAR_MIGRACIONES` | `1` aplica Alembic al arrancar |
 | `SMTP_HOST`, `SMTP_PUERTO`, `SMTP_USUARIO`, `SMTP_CLAVE`, `SMTP_REMITENTE` | Envío de correos (ver abajo) |
 

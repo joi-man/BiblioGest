@@ -3,7 +3,7 @@ import logging
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from app.core.config import configuracion
-from app.core.database import es_modo_local, obtener_db
+from app.core.database import SesionLocal, es_modo_local, obtener_db
 from app.core.dependencias import obtener_usuario_actual
 from app.esquemas.auth import (
     CambiarContrasenaRequest,
@@ -33,14 +33,22 @@ router = APIRouter(prefix="/api/auth", tags=["Autenticacion"])
 _limite_por_correo = LimitadorPorClave(maximo=3, segundos=15 * 60)
 _limite_global = LimitadorPorClave(maximo=60, segundos=60 * 60)
 # Fallos seguidos al iniciar sesion, por correo o usuario escrito (exista o no la cuenta).
+# En el servidor central se guardan en la base (un reinicio, frecuente con Render, no los
+# borra); el ejecutable de escritorio los lleva en memoria.
+_sesion_de_bloqueos = None if es_modo_local() else SesionLocal
 _bloqueo_login = BloqueoPorIntentos(
-    maximo=configuracion.LOGIN_MAX_INTENTOS, minutos=configuracion.LOGIN_BLOQUEO_MINUTOS
+    maximo=configuracion.LOGIN_MAX_INTENTOS,
+    minutos=configuracion.LOGIN_BLOQUEO_MINUTOS,
+    sesion=_sesion_de_bloqueos,
+    nombre="login",
 )
 # Codigos de recuperacion erroneos seguidos, por correo escrito (exista o no la cuenta).
 # Al llegar al maximo el codigo queda bloqueado; pedir uno nuevo reinicia el conteo.
 _bloqueo_codigo = BloqueoPorIntentos(
     maximo=configuracion.CODIGO_RESET_MAX_INTENTOS,
     minutos=configuracion.CODIGO_RESET_EXPIRACION_MINUTOS,
+    sesion=_sesion_de_bloqueos,
+    nombre="codigo",
 )
 # Codigos nuevos que se pueden pedir por correo: sin esto, cada pedido regalaria mas intentos.
 _limite_pedidos_codigo = LimitadorPorClave(maximo=3, segundos=15 * 60)

@@ -91,3 +91,54 @@ def registrar_logout(
         ip_address=ip_address,
         user_agent=user_agent,
     )
+
+
+def buscar(
+    db: Session,
+    pagina: int,
+    tamano: int,
+    accion: Optional[str] = None,
+    tabla: Optional[str] = None,
+    texto: Optional[str] = None,
+    desde=None,
+    hasta=None,
+):
+    """Una pagina de la bitacora, de lo mas reciente a lo mas antiguo.
+
+    `texto` busca por nombre, usuario o documento de quien hizo la accion;
+    `desde` y `hasta` son dias (incluidos) en hora de Paraguay.
+    """
+    from datetime import timedelta
+
+    from sqlalchemy import or_, select
+
+    from app.core.hora_paraguay import inicio_de_dia_utc
+    from app.core.paginacion import paginar
+    from app.modelos.usuario import Usuario
+
+    consulta = select(BitacoraAccion).outerjoin(Usuario, Usuario.id == BitacoraAccion.usuario_id)
+    if accion:
+        consulta = consulta.where(BitacoraAccion.accion == accion)
+    if tabla:
+        consulta = consulta.where(BitacoraAccion.tabla_afectada == tabla)
+    if desde:
+        consulta = consulta.where(BitacoraAccion.fecha_accion >= inicio_de_dia_utc(desde))
+    if hasta:
+        consulta = consulta.where(BitacoraAccion.fecha_accion < inicio_de_dia_utc(hasta + timedelta(days=1)))
+    if texto and texto.strip():
+        patron = f"%{texto.strip()}%"
+        consulta = consulta.where(
+            or_(
+                (Usuario.nombre + " " + Usuario.apellido).ilike(patron),
+                Usuario.username.ilike(patron),
+                Usuario.numero_documento.ilike(patron),
+            )
+        )
+    return paginar(db, consulta.order_by(BitacoraAccion.fecha_accion.desc(), BitacoraAccion.id), pagina, tamano)
+
+
+def acciones_registradas(db: Session) -> list:
+    """Los tipos de accion que ya aparecen en la bitacora (para el filtro)."""
+    from sqlalchemy import select
+
+    return list(db.execute(select(BitacoraAccion.accion).distinct().order_by(BitacoraAccion.accion)).scalars().all())

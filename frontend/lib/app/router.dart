@@ -18,6 +18,7 @@ import '../features/auth/presentation/screens/reset_password_screen.dart';
 import '../features/auth/presentation/screens/usuarios_screen.dart';
 import '../features/categories/presentation/screens/categorias_screen.dart';
 import '../features/configuracion/configuracion_screen.dart';
+import '../features/bitacora/presentation/bitacora_screen.dart';
 import '../features/multas/presentation/multas_screen.dart';
 import '../features/sincronizacion/presentation/screens/configuracion_inicial_screen.dart';
 import '../features/sincronizacion/presentation/screens/sincronizacion_screen.dart';
@@ -43,6 +44,7 @@ const _rutaSoloMovil = '/solo-movil';
 const _rutaConfiguracionInicial = '/configuracion-inicial';
 const _rutaSincronizacion = '/sync';
 const _rutaConfiguracion = '/configuracion';
+const _rutaBitacora = '/bitacora';
 
 /// Pantallas que el personal solo usa desde la web o el escritorio.
 const _rutasSoloEscritorio = [
@@ -53,6 +55,7 @@ const _rutasSoloEscritorio = [
   '/multas',
   _rutaSincronizacion,
   _rutaConfiguracion,
+  _rutaBitacora,
 ];
 
 /// Página sin animación de transición, usada dentro del marco de navegación.
@@ -107,8 +110,9 @@ String? _redireccionar(BuildContext context, GoRouterState state) {
     return _inicioPersonal;
   }
 
-  // La configuración es del administrador.
-  if (ubicacion == _rutaConfiguracion && authStateNotifier.rol != 'admin') {
+  // La configuración y la bitácora son del administrador.
+  if ((ubicacion == _rutaConfiguracion || ubicacion == _rutaBitacora) &&
+      authStateNotifier.rol != 'admin') {
     return _inicioPersonal;
   }
 
@@ -233,6 +237,12 @@ final appRouter = GoRouter(
           name: 'configuracion',
           pageBuilder: (context, state) =>
               _paginaSinTransicion(const ConfiguracionScreen()),
+        ),
+        GoRoute(
+          path: _rutaBitacora,
+          name: 'bitacora',
+          pageBuilder: (context, state) =>
+              _paginaSinTransicion(const BitacoraScreen()),
         ),
         GoRoute(
           path: '/categories',
