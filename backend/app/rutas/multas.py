@@ -17,10 +17,15 @@ from app.esquemas.multa import (
 )
 from app.esquemas.paginacion import Pagina
 from app.modelos.usuario import Usuario
+from app.rutas.dependencias_prestamos import vencimientos_al_dia
 from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_pagina
 from app.servicios.prestamos import sancion_servicio
 
-router = APIRouter(prefix="/api/multas", tags=["Multas"])
+router = APIRouter(
+    prefix="/api/multas",
+    tags=["Multas"],
+    dependencies=[Depends(vencimientos_al_dia)],
+)
 
 _personal = require_role(["admin", "bibliotecario"])
 

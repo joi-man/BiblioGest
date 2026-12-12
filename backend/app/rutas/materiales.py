@@ -50,6 +50,7 @@ def listar_materiales(
         tipos=TIPOS_BIBLIOGRAFICOS if es_estudiante else None,
         ocultar_fuera_de_servicio=es_estudiante,
         autor_id=autor_id,
+        limite=material_servicio.LIMITE_CATALOGO,
     )
 
 

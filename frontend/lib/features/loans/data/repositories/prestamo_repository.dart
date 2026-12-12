@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/network/dio_client.dart';
 import '../models/prestamo.dart';
@@ -36,6 +37,27 @@ class PrestamoRepository {
       },
     );
     return _aPrestamos(respuesta.data);
+  }
+
+  /// Una página de préstamos del personal, con los mismos filtros que [listar].
+  Future<PaginaResultado<Prestamo>> buscar({
+    List<EstadoPrestamo> estados = const [],
+    String? texto,
+    bool masAntiguosPrimero = false,
+    int pagina = 1,
+    int tamano = 10,
+  }) async {
+    final respuesta = await _dio.get(
+      '/api/prestamos/buscar',
+      queryParameters: {
+        if (estados.isNotEmpty) 'estado': estados.map((e) => e.valor).toList(),
+        if (texto != null && texto.trim().isNotEmpty) 'q': texto.trim(),
+        if (masAntiguosPrimero) 'mas_antiguos_primero': true,
+        'pagina': pagina,
+        'tamano': tamano,
+      },
+    );
+    return PaginaResultado.desdeJson(respuesta.data, Prestamo.fromJson);
   }
 
   /// Registra un préstamo en el mostrador, ya entregado.

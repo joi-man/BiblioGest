@@ -137,3 +137,30 @@ def test_la_vista_central_lista_solo_las_multas_vigentes_y_se_puede_filtrar(
 
 def test_un_estudiante_no_ve_la_vista_central(cliente, estudiante):
     assert cliente.get("/api/multas/", headers=encabezados(estudiante)).status_code == 403
+
+
+def test_una_suspension_que_llego_a_su_fecha_se_cierra_sola(
+    cliente, estudiante, bibliotecario, categoria_libros, crear_material, reloj_prueba
+):
+    multar(cliente, bibliotecario, estudiante, tipo="suspension", motivo="retraso", dias=3)
+    antes = cliente.get(f"/api/multas/usuario/{estudiante.id}", headers=encabezados(bibliotecario)).json()
+    assert antes["multas"][0]["estado"] == "pendiente"
+
+    reloj_prueba.avanzar(days=4)  # el sistema la cierra la primera vez que alguien consulta
+    vista = cliente.get("/api/multas/?vigentes=false&estado=cumplida", headers=encabezados(bibliotecario)).json()
+
+    assert vista["total"] == 1
+    assert vista["items"][0]["estado"] == "cumplida"
+    assert vista["items"][0]["resolucion"] == "vencio_el_plazo"
+    assert cliente.get("/api/multas/", headers=encabezados(bibliotecario)).json()["total"] == 0
+
+
+def test_una_reposicion_pendiente_no_se_cierra_con_el_tiempo(
+    cliente, estudiante, bibliotecario, reloj_prueba
+):
+    multar(cliente, bibliotecario, estudiante)
+    reloj_prueba.avanzar(days=400)
+
+    vigentes = cliente.get("/api/multas/", headers=encabezados(bibliotecario)).json()
+
+    assert vigentes["total"] == 1 and vigentes["items"][0]["estado"] == "pendiente"

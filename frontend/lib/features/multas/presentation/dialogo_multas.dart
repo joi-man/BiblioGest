@@ -144,7 +144,7 @@ class _DialogoMultasState extends ConsumerState<_DialogoMultas> {
       multa.motivoTexto,
       if (multa.tipo == 'suspension' && multa.bloqueadoHasta != null)
         'hasta ${FormatoFecha.fechaHora(multa.bloqueadoHasta!)}',
-      if (multa.resolucion != null) resolucionesMulta[multa.resolucion] ?? '',
+      if (multa.resolucion != null) multa.resolucionTexto,
       if (multa.descripcion != null && multa.descripcion!.isNotEmpty)
         multa.descripcion!,
     ].where((t) => t.isNotEmpty).join(' · ');

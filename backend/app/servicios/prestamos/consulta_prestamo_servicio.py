@@ -1,5 +1,5 @@
 """Lecturas y filtros de prestamos. Este modulo no modifica datos."""
-from typing import List, Optional, Sequence
+from typing import List, Optional, Sequence, Tuple
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -7,6 +7,7 @@ from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.constantes_prestamo import ESTADOS_EN_CURSO
+from app.core.paginacion import paginar
 from app.modelos.material import Material
 from app.modelos.prestamo_cabecera import PrestamoCabecera
 from app.modelos.prestamo_detalle import PrestamoDetalle
@@ -61,14 +62,12 @@ def filtro_texto(texto: str):
     return _filtro_texto(texto)
 
 
-def listar_prestamos(
-    db: Session,
-    estados: Optional[Sequence[str]] = None,
-    usuario_id: Optional[UUID] = None,
-    texto: Optional[str] = None,
-    mas_antiguos_primero: bool = False,
-) -> List[PrestamoCabecera]:
-    """Lista prestamos con filtros opcionales por estado, usuario y texto libre."""
+def _consulta_filtrada(
+    estados: Optional[Sequence[str]],
+    usuario_id: Optional[UUID],
+    texto: Optional[str],
+    mas_antiguos_primero: bool,
+):
     consulta = _consulta_base()
 
     if estados:
@@ -79,8 +78,38 @@ def listar_prestamos(
         consulta = consulta.where(_filtro_texto(texto))
 
     orden = PrestamoCabecera.fecha_solicitud
-    consulta = consulta.order_by(orden.asc() if mas_antiguos_primero else orden.desc())
+    return consulta.order_by(
+        orden.asc() if mas_antiguos_primero else orden.desc(), PrestamoCabecera.id
+    )
+
+
+def listar_prestamos(
+    db: Session,
+    estados: Optional[Sequence[str]] = None,
+    usuario_id: Optional[UUID] = None,
+    texto: Optional[str] = None,
+    mas_antiguos_primero: bool = False,
+) -> List[PrestamoCabecera]:
+    """Los primeros prestamos que cumplen los filtros (hasta `LIMITE_LISTADO`).
+
+    Para recorrerlos todos, `buscar_prestamos` los entrega por paginas.
+    """
+    consulta = _consulta_filtrada(estados, usuario_id, texto, mas_antiguos_primero)
     return list(db.execute(consulta.limit(LIMITE_LISTADO)).scalars().all())
+
+
+def buscar_prestamos(
+    db: Session,
+    pagina: int,
+    tamano: int,
+    estados: Optional[Sequence[str]] = None,
+    usuario_id: Optional[UUID] = None,
+    texto: Optional[str] = None,
+    mas_antiguos_primero: bool = False,
+) -> Tuple[List[PrestamoCabecera], int]:
+    """Una pagina de prestamos y el total que cumple los filtros."""
+    consulta = _consulta_filtrada(estados, usuario_id, texto, mas_antiguos_primero)
+    return paginar(db, consulta, pagina, tamano)
 
 
 def listar_pendientes_de_devolucion(db: Session, texto: Optional[str] = None) -> List[PrestamoCabecera]:
