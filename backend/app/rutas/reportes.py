@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from datetime import date
 from typing import Callable, List, Optional
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
@@ -66,6 +67,7 @@ def filtros_reporte(
     estado: Optional[List[str]] = Query(None, description="Estados del prestamo (solo reporte de prestamos)"),
     condicion: Optional[str] = Query(None, description="Condicion al devolver (solo reporte de devoluciones)"),
     q: Optional[str] = Query(None, description="Texto en persona, documento o material"),
+    material_id: Optional[UUID] = Query(None, description="Solo los prestamos de este material"),
 ) -> FiltrosReporte:
     if desde and hasta and desde > hasta:
         raise HTTPException(
@@ -82,7 +84,8 @@ def filtros_reporte(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"Condicion no valida: {condicion}"
         )
     return FiltrosReporte(
-        desde=desde, hasta=hasta, estados=tuple(estado or ()), condicion=condicion, texto=q
+        desde=desde, hasta=hasta, estados=tuple(estado or ()), condicion=condicion, texto=q,
+        material_id=material_id,
     )
 
 

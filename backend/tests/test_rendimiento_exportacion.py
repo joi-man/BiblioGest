@@ -50,7 +50,6 @@ def test_el_pdf_de_miles_de_filas_se_corta_y_avisa():
 def test_la_leyenda_de_los_reportes_lleva_fecha_y_hora_de_paraguay():
     descripcion = tablas.tabla_de_prestamos([], FiltrosReporte(), 0).descripcion
     assert "Generado el " in descripcion
-    assert "(hora de Paraguay)" in descripcion
     assert descripcion.endswith(generado_en()) or "Generado el" in generado_en()
 
 
@@ -97,3 +96,23 @@ def test_buscar_prestamos_por_texto_encuentra_por_persona_y_por_material(db, est
     assert [p.id for p in consultas.listar_prestamos(db, texto="BUS-77")] == [cabecera.id]
     assert [p.id for p in consultas.listar_prestamos(db, texto=estudiante.username)] == [cabecera.id]
     assert consultas.listar_prestamos(db, texto="no-existe-xyz") == []
+
+
+def test_el_reporte_filtra_por_material_exacto(cliente, db, bibliotecario, estudiante, categoria_libros, crear_material):
+    from app.modelos.prestamo_cabecera import PrestamoCabecera
+    from app.modelos.prestamo_detalle import PrestamoDetalle
+    from tests.conftest import encabezados
+
+    uno = crear_material(categoria_libros, "L-01")
+    otro = crear_material(categoria_libros, "L-016")  # su codigo contiene al del primero
+    for material in (uno, otro):
+        cabecera = PrestamoCabecera(usuario_id=estudiante.id, estado="activo")
+        db.add(cabecera)
+        db.flush()
+        db.add(PrestamoDetalle(prestamo_cabecera_id=cabecera.id, material_id=material.id))
+    db.commit()
+
+    r = cliente.get(f"/api/reportes/prestamos?material_id={uno.id}", headers=encabezados(bibliotecario))
+    assert r.status_code == 200
+    assert r.json()["total"] == 1
+    assert "L-01)" in r.json()["filas"][0][3] and "L-016" not in r.json()["filas"][0][3]

@@ -31,6 +31,7 @@ class ConsultaReporte {
     this.estado,
     this.condicion,
     this.texto = '',
+    this.materialId,
     this.pagina = 1,
     this.tamano = 10,
     this.orden = OrdenGrilla.ninguno,
@@ -45,6 +46,9 @@ class ConsultaReporte {
   /// Condición al devolver (`bueno`, `dano_menor`...); solo el de devoluciones.
   final String? condicion;
   final String texto;
+
+  /// Solo los préstamos de este material (historial de un material).
+  final String? materialId;
   final int pagina;
   final int tamano;
   final OrdenGrilla orden;
@@ -64,6 +68,7 @@ class ConsultaReporte {
       estado: estado != null ? estado() : this.estado,
       condicion: condicion != null ? condicion() : this.condicion,
       texto: texto ?? this.texto,
+      materialId: materialId,
       tamano: tamano,
       orden: orden,
     );
@@ -75,6 +80,7 @@ class ConsultaReporte {
     estado: estado,
     condicion: condicion,
     texto: texto,
+    materialId: materialId,
     pagina: nueva,
     tamano: tamano,
     orden: orden,
@@ -87,6 +93,7 @@ class ConsultaReporte {
     estado: estado,
     condicion: condicion,
     texto: texto,
+    materialId: materialId,
     tamano: nuevo,
     orden: orden,
   );
@@ -98,6 +105,7 @@ class ConsultaReporte {
     estado: estado,
     condicion: condicion,
     texto: texto,
+    materialId: materialId,
     tamano: tamano,
     orden: nuevo,
   );
@@ -109,6 +117,7 @@ class ConsultaReporte {
     if (estado != null) 'estado': estado,
     if (condicion != null) 'condicion': condicion,
     if (texto.trim().isNotEmpty) 'q': texto.trim(),
+    if (materialId != null) 'material_id': materialId,
     ...orden.parametros,
   };
 
@@ -126,6 +135,7 @@ class ConsultaReporte {
       other.estado == estado &&
       other.condicion == condicion &&
       other.texto == texto &&
+      other.materialId == materialId &&
       other.pagina == pagina &&
       other.tamano == tamano &&
       other.orden == orden;
@@ -137,6 +147,7 @@ class ConsultaReporte {
     estado,
     condicion,
     texto,
+    materialId,
     pagina,
     tamano,
     orden,
