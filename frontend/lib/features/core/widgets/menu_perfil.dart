@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:frontend/core/platform/plataforma.dart';
 import 'package:frontend/core/theme/modo_tema_provider.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
 import 'package:frontend/features/auth/presentation/widgets/dialogo_cambiar_contrasena.dart';
@@ -66,6 +67,12 @@ class MenuPerfil extends ConsumerWidget {
             leadingIcon: const Icon(Icons.settings_outlined),
             onPressed: () => context.go('/configuracion'),
             child: const Text('Configuración'),
+          ),
+        if (esAdmin && !esDispositivoMovil)
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.history),
+            onPressed: () => context.go('/bitacora'),
+            child: const Text('Bitácora'),
           ),
         const Divider(height: 1),
         MenuItemButton(

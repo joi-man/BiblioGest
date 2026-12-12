@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.core import arranque_seguro
 from app.core.config import configuracion
 from app.core.database import SesionLocal, engine, Base, es_modo_local
 from app.core.migracion_autores import actualizar_esquema_materiales
@@ -11,6 +12,7 @@ from app.rutas import (
     auth,
     ajustes_sistema,
     autores,
+    bitacora,
     categorias,
     dashboard,
     devoluciones,
@@ -29,6 +31,9 @@ from app.rutas import (
 logging.getLogger("app").setLevel(logging.INFO)
 if not logging.getLogger().handlers:
     logging.basicConfig(format="%(levelname)s:     %(name)s - %(message)s")
+
+# En produccion no se arranca con la clave de sesion de ejemplo.
+arranque_seguro.verificar(configuracion)
 
 # Crear tablas en la base de datos
 Base.metadata.create_all(bind=engine)
@@ -56,14 +61,15 @@ async def ciclo_de_vida(_app: FastAPI):
 app = FastAPI(
     title="BiblioGest API",
     description="API REST para el Sistema Multiplataforma de Gestion Bibliotecaria BiblioGest",
-    version="1.0.0",
+    version=configuracion.VERSION,
     lifespan=ciclo_de_vida,
 )
 
 # Configuracion CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in configuracion.ORIGENES_PERMITIDOS.split(",") if o.strip()],
+    allow_origins=arranque_seguro.origenes_permitidos(configuracion),
+    allow_origin_regex=arranque_seguro.regex_de_origenes(configuracion),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -80,6 +86,7 @@ app.include_router(prestamos.router)
 app.include_router(devoluciones.router)
 app.include_router(multas.router)
 app.include_router(ajustes_sistema.router)
+app.include_router(bitacora.router)
 app.include_router(dashboard.router)
 app.include_router(reportes.router)
 app.include_router(sync.router)
@@ -94,7 +101,7 @@ async def root():
     return {
         "estado": "online",
         "sistema": "BiblioGest API",
-        "version": "1.0.0",
+        "version": configuracion.VERSION,
         "modo": "local" if es_modo_local() else "central",
     }
 

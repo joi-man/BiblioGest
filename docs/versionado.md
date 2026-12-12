@@ -76,7 +76,8 @@ Cada etiqueta apunta al commit que mejor representa esa versión. Hasta la 0.9 e
 | `v0.19.0` | `43a5815` | 2026-12-11 | Copias locales y paso entre local y servidor, accesos rápidos de fecha en reportes, límite de códigos de recuperación y configuración de inactividad |
 | `v0.19.1` | `f21056f` | 2026-12-11 | Corrige el formulario de material sin categorías y pagina la lista de copias |
 | `v0.20.0` | `346eaf1` | 2026-12-12 | Multas como sanciones que bloquean préstamos, menú de perfil, copias en pestaña, política de contraseñas con símbolo |
-| `v0.22.0` | _por asignar_ | 2026-12-12 | Menú de perfil que no se cierra al cambiar el tema, menú lateral con títulos siempre visibles, indicador de modo en el login, multa desde la devolución |
+| `v0.22.1` | _por asignar_ | 2026-12-13 | Login que reintenta con el servidor dormido, longitud máxima en todos los campos, arranque seguro del servidor, bloqueos de login en la base, bitácora para el administrador y carga de datos de 3 años |
+| `v0.22.0` | `f803ef0` | 2026-12-12 | Menú de perfil que no se cierra al cambiar el tema, menú lateral con títulos siempre visibles, indicador de modo en el login, multa desde la devolución |
 | `v0.21.0` | `eba59de` | 2026-12-12 | Vista central de multas y límite de materiales por persona configurable |
 
 ## Qué no se versiona

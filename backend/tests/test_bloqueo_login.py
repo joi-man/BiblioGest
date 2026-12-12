@@ -110,3 +110,40 @@ def test_el_bloqueo_no_distingue_mayusculas_en_el_usuario(cliente, estudiante, t
         )
 
     assert entrar(cliente, estudiante, "Clave12345").status_code == 429
+
+
+def test_los_fallos_guardados_en_la_base_sobreviven_a_un_reinicio(db):
+    """Un servidor que se reinicia (Render lo duerme seguido) no regala intentos nuevos."""
+    from contextlib import contextmanager
+
+    @contextmanager
+    def sesion():
+        yield db
+
+    reloj = Segundos()
+    antes = BloqueoPorIntentos(3, 15, reloj=reloj, sesion=sesion, nombre="login")
+    antes.registrar_fallo("ana")
+    antes.registrar_fallo("ana")
+
+    despues = BloqueoPorIntentos(3, 15, reloj=reloj, sesion=sesion, nombre="login")  # "reinicio"
+
+    assert despues.intentos_restantes("ana") == 1
+    assert despues.registrar_fallo("ana") == 15 * 60
+    assert BloqueoPorIntentos(3, 15, reloj=reloj, sesion=sesion, nombre="login").segundos_restantes("ana") > 0
+    reloj.ahora += 15 * 60 + 1
+    assert despues.segundos_restantes("ana") == 0
+    assert despues.intentos_restantes("ana") == 3
+
+
+def test_el_bloqueo_de_login_y_el_de_codigos_no_se_mezclan(db):
+    from contextlib import contextmanager
+
+    @contextmanager
+    def sesion():
+        yield db
+
+    login = BloqueoPorIntentos(2, 15, reloj=Segundos(), sesion=sesion, nombre="login")
+    codigo = BloqueoPorIntentos(2, 15, reloj=Segundos(), sesion=sesion, nombre="codigo")
+    login.registrar_fallo("ana")
+
+    assert codigo.intentos_restantes("ana") == 2

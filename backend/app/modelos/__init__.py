@@ -8,6 +8,7 @@ from .devolucion import Devolucion
 from .multa import Multa
 from .ajuste_sistema import AjusteSistema
 from .bitacora import BitacoraAccion
+from .intento_acceso import IntentoAcceso
 from .codigo_recuperacion import CodigoRecuperacion
 from .sincronizacion import ConfiguracionLocal, SyncLote, SyncLoteRecibido
 
@@ -27,6 +28,7 @@ __all__ = [
     "PrestamoDetalle",
     "Devolucion",
     "BitacoraAccion",
+    "IntentoAcceso",
 ]
 
 # Registra los enganches de SQLAlchemy que versionan y capturan los cambios.
