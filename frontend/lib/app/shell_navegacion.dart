@@ -137,6 +137,13 @@ class ShellNavegacion extends ConsumerWidget {
   /// Ancho a partir del cual se usa el menú lateral.
   static const double _anchoMinimoEscritorio = 900;
 
+  /// `true` si esta pantalla se dibuja con el menú lateral, que ya trae el
+  /// menú de perfil abajo. Sin él (teléfono o ventana angosta) el perfil solo
+  /// se alcanza desde el encabezado de Inicio.
+  static bool conMenuLateral(BuildContext context) =>
+      !esDispositivoMovil &&
+      MediaQuery.sizeOf(context).width >= _anchoMinimoEscritorio;
+
   /// Índice del destino cuya ruta coincide con la ubicación actual.
   int _indiceSeleccionado(
     BuildContext context,

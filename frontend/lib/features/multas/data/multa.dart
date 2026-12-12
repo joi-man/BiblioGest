@@ -9,6 +9,7 @@ class Multa {
     this.descripcion,
     this.bloqueadoHasta,
     this.resolucion,
+    this.montoPagado,
     this.observacionesResolucion,
     this.fechaCreacion,
     this.persona,
@@ -26,6 +27,9 @@ class Multa {
   final String? descripcion;
   final DateTime? bloqueadoHasta;
   final String? resolucion;
+
+  /// Guaraníes pagados, solo si se cumplió pagando el costo.
+  final double? montoPagado;
   final String? observacionesResolucion;
   final DateTime? fechaCreacion;
 
@@ -50,6 +54,8 @@ class Multa {
   String get resolucionTexto => switch (resolucion) {
     null => '',
     'vencio_el_plazo' => 'Venció el plazo',
+    'pago_costo' when montoPagado != null =>
+      'Pagó el costo (${formatoGuaranies(montoPagado!)})',
     final r => resolucionesMulta[r] ?? '',
   };
 
@@ -68,6 +74,7 @@ class Multa {
     descripcion: json['descripcion'] as String?,
     bloqueadoHasta: _fecha(json['bloqueado_hasta']),
     resolucion: json['resolucion'] as String?,
+    montoPagado: double.tryParse('${json['monto_pagado'] ?? ''}'),
     observacionesResolucion: json['observaciones_resolucion'] as String?,
     fechaCreacion: _fecha(json['fecha_creacion']),
     persona: json['persona'] as String?,
@@ -95,10 +102,31 @@ class ResumenMultas {
 }
 
 /// Cómo se cumplió una multa de reposición, en palabras.
+///
+/// `repuso_material` ya no se ofrece (era lo mismo que "entregó uno nuevo"),
+/// pero las multas viejas lo conservan y se muestran igual.
 const resolucionesMulta = <String, String>{
-  'devolvio_material': 'Devolvió el material',
-  'repuso_material': 'Repuso el material',
-  'pago_costo': 'Pagó el costo',
+  'devolvio_material': 'Devolvió el mismo material',
   'entrego_nuevo': 'Entregó uno nuevo',
+  'pago_costo': 'Pagó el costo',
   'otra': 'Otra forma',
+  'repuso_material': 'Entregó uno nuevo',
 };
+
+/// Lo que ve quien registra cómo se cumplió, debajo de cada opción.
+const ayudaResolucionesMulta = <String, String>{
+  'devolvio_material': 'Trajo el mismo ejemplar que faltaba o se daba por perdido.',
+  'entrego_nuevo': 'Trajo otro ejemplar igual, comprado o conseguido por su cuenta.',
+  'pago_costo': 'Pagó lo que cuesta el material. Hay que anotar el monto.',
+  'otra': 'Cualquier otro arreglo con la institución.',
+};
+
+/// `85000` -> `Gs. 85.000` (guaraníes, sin decimales).
+String formatoGuaranies(double monto) {
+  final entero = monto.round().toString();
+  final conPuntos = entero.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => '.',
+  );
+  return 'Gs. $conPuntos';
+}

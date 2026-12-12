@@ -12,6 +12,7 @@ class LongitudesCampo {
   static const int url = 255;
   static const int motivo = 500;
   static const int dias = 3;
+  static const int monto = 9; // guaraníes: hasta 999.999.999
 
   /// Tope para campos que no usan `CampoTexto`.
   static List<TextInputFormatter> hasta(int maximo) => [

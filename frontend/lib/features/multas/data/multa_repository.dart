@@ -73,11 +73,13 @@ class MultaRepository {
     String id, {
     required String resolucion,
     String? observaciones,
+    int? monto,
   }) async {
     await _dio.post(
       '/api/multas/$id/cumplir',
       data: {
         'resolucion': resolucion,
+        if (monto != null) 'monto': monto,
         if (observaciones != null && observaciones.isNotEmpty)
           'observaciones': observaciones,
       },

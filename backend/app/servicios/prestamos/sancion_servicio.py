@@ -6,6 +6,7 @@ correctamente quien esta multado y, mientras lo este, no deja que pida mas
 materiales. Distinto del calculo de montos de `multa_servicio`.
 """
 from datetime import datetime, timedelta
+from decimal import Decimal
 from typing import List, Optional
 from uuid import UUID
 
@@ -212,17 +213,28 @@ def _obtener_pendiente(db: Session, multa_id: UUID) -> Multa:
 
 
 def cumplir(
-    db: Session, personal: Usuario, multa_id: UUID, resolucion: str, observaciones: Optional[str]
+    db: Session,
+    personal: Usuario,
+    multa_id: UUID,
+    resolucion: str,
+    observaciones: Optional[str],
+    monto: Optional[Decimal] = None,
 ) -> Multa:
     if resolucion not in RESOLUCIONES_MULTA:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Resolucion no valida")
+    if resolucion == "pago_costo" and monto is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Indica el monto que se pago")
+    if resolucion != "pago_costo":
+        monto = None  # el monto solo tiene sentido cuando se pago
     multa = _obtener_pendiente(db, multa_id)
     multa.estado = MULTA_CUMPLIDA
     multa.resolucion = resolucion
+    multa.monto_pagado = monto
     multa.observaciones_resolucion = observaciones
     multa.fecha_resolucion = reloj.ahora_utc()
     multa.resuelta_por_id = personal.id
-    _registrar_cierre(db, personal, multa, "MULTA_CUMPLIDA", {"resolucion": resolucion})
+    _registrar_cierre(db, personal, multa, "MULTA_CUMPLIDA",
+        {"resolucion": resolucion, **({"monto": str(monto)} if monto is not None else {})})
     db.commit()
     db.refresh(multa)
     return multa

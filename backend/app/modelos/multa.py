@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
@@ -32,6 +32,8 @@ class Multa(Sincronizable, Base):
 
     estado = Column(String(20), nullable=False, default="pendiente")  # pendiente, cumplida, anulada
     resolucion = Column(String(30), nullable=True)  # como se cumplio
+    # Solo si se cumplio pagando el costo: cuanto se pago (en guaranies).
+    monto_pagado = Column(Numeric(12, 2), nullable=True)
     observaciones_resolucion = Column(Text, nullable=True)
     fecha_resolucion = Column(DateTime, nullable=True)
 

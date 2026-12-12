@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import List, Optional
 from uuid import UUID
 
@@ -26,6 +27,8 @@ class MultaCrear(BaseModel):
 class MultaCumplir(BaseModel):
     resolucion: str = Field(..., pattern=patron_opciones(RESOLUCIONES_MULTA))
     observaciones: Optional[str] = Field(None, max_length=500)
+    # Obligatorio cuando se cumple pagando el costo.
+    monto: Optional[Decimal] = Field(None, gt=0, le=Decimal("999999999"), decimal_places=2)
 
 
 class MultaAnular(BaseModel):
@@ -44,6 +47,7 @@ class MultaRespuesta(BaseModel):
     bloqueado_hasta: Optional[FechaUTC] = None
     estado: str
     resolucion: Optional[str] = None
+    monto_pagado: Optional[Decimal] = None
     observaciones_resolucion: Optional[str] = None
     fecha_resolucion: Optional[FechaUTC] = None
     fecha_creacion: Optional[FechaUTC] = None

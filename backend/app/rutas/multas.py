@@ -103,7 +103,9 @@ def cumplir_multa(
     db: Session = Depends(obtener_db), personal: Usuario = Depends(_personal),
 ):
     """Marca la multa como cumplida (la persona ya repuso, pago o devolvio lo que correspondia)."""
-    return _respuesta(sancion_servicio.cumplir(db, personal, multa_id, datos.resolucion, datos.observaciones))
+    return _respuesta(sancion_servicio.cumplir(
+            db, personal, multa_id, datos.resolucion, datos.observaciones, datos.monto
+        ))
 
 
 @router.post("/{multa_id}/anular", response_model=MultaRespuesta)

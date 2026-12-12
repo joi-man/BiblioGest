@@ -7,6 +7,7 @@ from app.core import arranque_seguro
 from app.core.config import configuracion
 from app.core.database import SesionLocal, engine, Base, es_modo_local
 from app.core.migracion_autores import actualizar_esquema_materiales
+from app.core.migracion_multa_monto import agregar_monto_pagado
 from app.core.migracion_retiro import agregar_fecha_retiro_solicitada
 from app.rutas import (
     auth,
@@ -42,6 +43,7 @@ Base.metadata.create_all(bind=engine)
 with engine.begin() as _conexion:
     actualizar_esquema_materiales(_conexion)
     agregar_fecha_retiro_solicitada(_conexion)
+    agregar_monto_pagado(_conexion)
 
 
 @asynccontextmanager

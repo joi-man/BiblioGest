@@ -476,7 +476,9 @@ class Generador:
                 creada_por_id=personal.id,
             )
             if not pendiente:
-                m.resolucion = self.az.choice(["reposicion_material", "pago", "material_nuevo"])
+                m.resolucion = self.az.choice(["devolvio_material", "entrego_nuevo", "pago_costo"])
+                if m.resolucion == "pago_costo":
+                    m.monto_pagado = self.az.randrange(30, 200) * 1000
                 m.fecha_resolucion = devolucion + timedelta(days=self.az.randint(3, 45))
                 m.resuelta_por_id = personal.id
             self._sello(m, devolucion)

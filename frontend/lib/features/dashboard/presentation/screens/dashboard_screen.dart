@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:frontend/app/shell_navegacion.dart';
 import 'package:frontend/core/theme/colores_app.dart';
 import 'package:frontend/features/core/widgets/menu_perfil.dart';
 import 'package:frontend/features/core/widgets/encabezado_pagina.dart';
@@ -30,7 +31,8 @@ class DashboardScreen extends ConsumerWidget {
                 icon: const Icon(Icons.refresh),
                 onPressed: () => ref.invalidate(resumenDashboardProvider),
               ),
-              const MenuPerfil(),
+              // Con el menú lateral el perfil ya está abajo a la izquierda.
+              if (!ShellNavegacion.conMenuLateral(context)) const MenuPerfil(),
             ],
           ),
           Expanded(
