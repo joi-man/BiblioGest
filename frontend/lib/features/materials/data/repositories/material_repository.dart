@@ -81,11 +81,13 @@ class MaterialRepository {
     EstadoMaterial? estado,
     String? categoriaId,
     String? autorId,
+    OrdenGrilla orden = OrdenGrilla.ninguno,
   }) async {
     final respuesta = await _dio.get<List<int>>(
       '/api/materiales/exportar',
       queryParameters: {
         ..._filtros(texto, tipo, estado, categoriaId, autorId),
+        ...orden.parametros,
         'formato': formato.extension,
       },
       options: Options(responseType: ResponseType.bytes),

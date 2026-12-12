@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
+import 'package:frontend/core/archivos/formato_exportacion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/core/network/dio_client.dart';
@@ -46,5 +49,29 @@ class BitacoraRepository {
   Future<List<String>> acciones() async {
     final r = await _dio.get('/api/bitacora/acciones');
     return (r.data as List).cast<String>();
+  }
+
+  /// Descarga el listado completo con los mismos filtros y orden de la pantalla.
+  Future<Uint8List> exportar(
+    FormatoExportacion formato, {
+    String? accion,
+    String? texto,
+    DateTime? desde,
+    DateTime? hasta,
+    OrdenGrilla orden = OrdenGrilla.ninguno,
+  }) async {
+    final respuesta = await _dio.get<List<int>>(
+      '/api/bitacora/exportar',
+      queryParameters: {
+        if (accion != null) 'accion': accion,
+        if (texto != null && texto.trim().isNotEmpty) 'q': texto.trim(),
+        if (desde != null) 'desde': _dia(desde),
+        if (hasta != null) 'hasta': _dia(hasta),
+        ...orden.parametros,
+        'formato': formato.extension,
+      },
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(respuesta.data!);
   }
 }

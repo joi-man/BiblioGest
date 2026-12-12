@@ -10,7 +10,16 @@ from app.esquemas.bitacora import BitacoraRespuesta
 from app.esquemas.paginacion import Pagina
 from app.modelos.usuario import Usuario
 from app.core.ordenamiento import Orden
-from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_orden, parametros_pagina
+from app.rutas.dependencias_listados import (
+    ParametrosPagina,
+    armar_pagina,
+    parametros_orden,
+    parametros_pagina,
+    respuesta_de_descarga,
+)
+from app.servicios.exportacion.exportador import exportar
+from app.servicios.exportacion.listados_exportacion import tabla_de_bitacora
+from app.servicios.exportacion.tabla_exportable import MAX_FILAS_EXPORTACION
 from app.servicios import bitacora_servicio
 
 router = APIRouter(prefix="/api/bitacora", tags=["Bitacora"])
@@ -48,6 +57,32 @@ def listar_bitacora(
             dato.username = fila.usuario.username
         items.append(dato)
     return armar_pagina(items, total, paginacion)
+
+
+@router.get("/exportar")
+def exportar_bitacora(
+    formato: str = Query("xlsx", description="xlsx, pdf o csv"),
+    accion: Optional[str] = Query(None),
+    tabla: Optional[str] = Query(None),
+    q: Optional[str] = Query(None),
+    desde: Optional[date] = Query(None),
+    hasta: Optional[date] = Query(None),
+    orden: Orden = Depends(parametros_orden),
+    db: Session = Depends(obtener_db),
+    _admin_actual: Usuario = Depends(_admin),
+):
+    """Descarga la bitacora con los mismos filtros y orden del listado (hasta el tope de filas)."""
+    if desde and hasta and desde > hasta:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, "La fecha 'desde' no puede ser posterior a 'hasta'"
+        )
+    filas = bitacora_servicio.listar_todas(
+        db, MAX_FILAS_EXPORTACION, accion=accion, tabla=tabla, texto=q, desde=desde, hasta=hasta, orden=orden
+    )
+    rango = None
+    if desde or hasta:
+        rango = f"{desde.strftime('%d/%m/%Y') if desde else 'inicio'} a {hasta.strftime('%d/%m/%Y') if hasta else 'hoy'}"
+    return respuesta_de_descarga(exportar(tabla_de_bitacora(filas, accion, q, rango), formato, "bitacora"))
 
 
 @router.get("/acciones", response_model=List[str])

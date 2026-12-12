@@ -107,18 +107,8 @@ def ORDENABLES_BITACORA(Usuario):
     }
 
 
-def buscar(
-    db: Session,
-    pagina: int,
-    tamano: int,
-    accion: Optional[str] = None,
-    tabla: Optional[str] = None,
-    texto: Optional[str] = None,
-    desde=None,
-    hasta=None,
-    orden=None,
-):
-    """Una pagina de la bitacora, de lo mas reciente a lo mas antiguo.
+def _consulta_bitacora(accion=None, tabla=None, texto=None, desde=None, hasta=None, orden=None):
+    """La bitacora filtrada y ordenada (lo mas reciente primero salvo que se pida otro orden).
 
     `texto` busca por nombre, usuario o documento de quien hizo la accion;
     `desde` y `hasta` son dias (incluidos) en hora de Paraguay.
@@ -128,7 +118,6 @@ def buscar(
     from sqlalchemy import or_, select
 
     from app.core.hora_paraguay import inicio_de_dia_utc
-    from app.core.paginacion import paginar
     from app.modelos.usuario import Usuario
 
     consulta = select(BitacoraAccion).outerjoin(Usuario, Usuario.id == BitacoraAccion.usuario_id)
@@ -152,7 +141,20 @@ def buscar(
     consulta = consulta.order_by(BitacoraAccion.fecha_accion.desc(), BitacoraAccion.id)
     if orden is not None:
         consulta = aplicar_orden(consulta, orden, ORDENABLES_BITACORA(Usuario), BitacoraAccion.id)
-    return paginar(db, consulta, pagina, tamano)
+    return consulta
+
+
+def buscar(db: Session, pagina: int, tamano: int, accion=None, tabla=None, texto=None, desde=None, hasta=None, orden=None):
+    """Una pagina de la bitacora, de lo mas reciente a lo mas antiguo."""
+    from app.core.paginacion import paginar
+
+    return paginar(db, _consulta_bitacora(accion, tabla, texto, desde, hasta, orden), pagina, tamano)
+
+
+def listar_todas(db: Session, limite: int, accion=None, tabla=None, texto=None, desde=None, hasta=None, orden=None):
+    """Hasta `limite` acciones con los mismos filtros y orden del listado (para exportar)."""
+    consulta = _consulta_bitacora(accion, tabla, texto, desde, hasta, orden)
+    return list(db.execute(consulta.limit(limite)).scalars().all())
 
 
 def acciones_registradas(db: Session) -> list:

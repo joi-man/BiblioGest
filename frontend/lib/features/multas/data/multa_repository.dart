@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
+import 'package:frontend/core/archivos/formato_exportacion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/core/network/dio_client.dart';
@@ -88,5 +91,27 @@ class MultaRepository {
 
   Future<void> anular(String id, {required String motivo}) async {
     await _dio.post('/api/multas/$id/anular', data: {'motivo': motivo});
+  }
+
+  /// Descarga el listado completo con los mismos filtros y orden de la pantalla.
+  Future<Uint8List> exportar(
+    FormatoExportacion formato, {
+    bool vigentes = true,
+    String? estado,
+    String? texto,
+    OrdenGrilla orden = OrdenGrilla.ninguno,
+  }) async {
+    final respuesta = await _dio.get<List<int>>(
+      '/api/multas/exportar',
+      queryParameters: {
+        'vigentes': vigentes,
+        if (!vigentes && estado != null) 'estado': estado,
+        if (texto != null && texto.trim().isNotEmpty) 'q': texto.trim(),
+        ...orden.parametros,
+        'formato': formato.extension,
+      },
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(respuesta.data!);
   }
 }

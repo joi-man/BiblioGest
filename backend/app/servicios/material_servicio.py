@@ -139,10 +139,11 @@ def listar_materiales(
     tipos: Optional[Sequence[str]] = None,
     ocultar_fuera_de_servicio: bool = False,
     autor_id: Optional[UUID] = None,
+    orden: Orden = Orden(),
 ) -> List[Material]:
     """Lista los materiales no eliminados, con filtros y tope opcionales."""
     consulta = _consulta_materiales(
-        texto, tipo, estado, categoria_id, solo_disponibles, tipos, ocultar_fuera_de_servicio, autor_id
+        texto, tipo, estado, categoria_id, solo_disponibles, tipos, ocultar_fuera_de_servicio, autor_id, orden
     )
     if limite is not None:
         consulta = consulta.limit(limite)

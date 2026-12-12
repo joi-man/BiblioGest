@@ -93,10 +93,11 @@ def exportar_materiales(
     estado: Optional[str] = Query(None),
     categoria_id: Optional[UUID] = Query(None),
     autor_id: Optional[UUID] = Query(None),
+    orden: Orden = Depends(parametros_orden),
     db: Session = Depends(obtener_db),
     usuario: Usuario = Depends(require_role(["admin", "bibliotecario"])),
 ):
-    """Descarga todo el inventario que cumple el filtro (no solo una pagina)."""
+    """Descarga todo el inventario que cumple el filtro, en el orden pedido (no solo una pagina)."""
     materiales = material_servicio.listar_materiales(
         db,
         texto=q,
@@ -105,6 +106,7 @@ def exportar_materiales(
         categoria_id=categoria_id,
         autor_id=autor_id,
         limite=MAX_FILAS_EXPORTACION,
+        orden=orden,
     )
     categoria = db.get(Categoria, categoria_id) if categoria_id else None
     tabla = tabla_de_materiales(

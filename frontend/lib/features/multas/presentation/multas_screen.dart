@@ -1,3 +1,5 @@
+import 'package:frontend/features/multas/data/multa_repository.dart';
+import 'package:frontend/features/core/widgets/boton_exportar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/utils/formato_fecha.dart';
@@ -65,6 +67,22 @@ class _MultasScreenState extends ConsumerState<MultasScreen> {
             titulo: 'Multas',
             subtitulo: 'Quién no puede pedir materiales y por qué',
             acciones: [
+              BotonExportar(
+                nombreBase: 'multas',
+                obtenerArchivo: (formato) => ref
+                    .read(multaRepositoryProvider)
+                    .exportar(
+                      formato,
+                      vigentes: _consulta.filtro == 'vigentes',
+                      estado: switch (_consulta.filtro) {
+                        'cumplida' => 'cumplida',
+                        'anulada' => 'anulada',
+                        _ => null,
+                      },
+                      texto: _consulta.texto,
+                      orden: _consulta.orden,
+                    ),
+              ),
               IconButton(
                 tooltip: 'Actualizar',
                 icon: const Icon(Icons.refresh),
@@ -180,7 +198,8 @@ class _MultasScreenState extends ConsumerState<MultasScreen> {
                                       m.vigente &&
                                       m.bloqueadoHasta != null
                                   ? 'Hasta ${FormatoFecha.fechaHora(m.bloqueadoHasta!)}'
-                                  : m.estado == 'cumplida' && m.resolucion != null
+                                  : m.estado == 'cumplida' &&
+                                        m.resolucion != null
                                   ? '${m.estadoTexto} · ${m.resolucionTexto}'
                                   : m.estadoTexto,
                             ),

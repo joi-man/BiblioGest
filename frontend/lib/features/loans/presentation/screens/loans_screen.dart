@@ -1,3 +1,5 @@
+import 'package:frontend/features/loans/data/repositories/prestamo_repository.dart';
+import 'package:frontend/features/core/widgets/boton_exportar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/features/core/widgets/barra_busqueda.dart';
@@ -104,6 +106,19 @@ class _LoansScreenState extends ConsumerState<LoansScreen>
             subtitulo:
                 'Solicitudes de los usuarios y materiales en circulación',
             acciones: [
+              BotonExportar(
+                nombreBase: 'prestamos',
+                // Exporta la pestaña que se está viendo, con la búsqueda escrita.
+                obtenerArchivo: (formato) => ref
+                    .read(prestamoRepositoryProvider)
+                    .exportar(
+                      formato,
+                      estados: _pestanas[_tabs.index].estados,
+                      texto: _texto,
+                      masAntiguosPrimero:
+                          _pestanas[_tabs.index].masAntiguosPrimero,
+                    ),
+              ),
               FilledButton.icon(
                 onPressed: () => showDialog(
                   context: context,

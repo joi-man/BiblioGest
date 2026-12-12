@@ -1,3 +1,4 @@
+import 'package:frontend/features/core/widgets/boton_exportar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -89,6 +90,16 @@ class _AutoresScreenState extends ConsumerState<AutoresScreen> {
               data: (pagina) => '${pagina.total} autores',
             ),
             acciones: [
+              BotonExportar(
+                nombreBase: 'autores',
+                obtenerArchivo: (formato) => ref
+                    .read(autorRepositoryProvider)
+                    .exportar(
+                      formato,
+                      texto: _consulta.texto,
+                      orden: _consulta.orden,
+                    ),
+              ),
               FilledButton.icon(
                 onPressed: _abrirFormulario,
                 icon: const Icon(Icons.add),

@@ -14,7 +14,16 @@ from app.esquemas.prestamo_cabecera import (
 )
 from app.esquemas.paginacion import Pagina
 from app.modelos.usuario import Usuario
-from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_pagina
+from app.rutas.dependencias_listados import (
+    ParametrosPagina,
+    armar_pagina,
+    parametros_pagina,
+    respuesta_de_descarga,
+)
+from app.servicios.exportacion.exportador import exportar
+from app.servicios.exportacion.tabla_exportable import MAX_FILAS_EXPORTACION
+from app.servicios.reportes import tablas
+from app.servicios.reportes.consultas import FiltrosReporte
 from app.rutas.dependencias_prestamos import personal_requerido, vencimientos_al_dia
 from app.servicios.prestamos import (
     aprobacion_servicio,
@@ -83,6 +92,24 @@ def crear_prestamo_directo(
 ):
     """Registra un prestamo en el mostrador, sin solicitud previa."""
     return entrega_servicio.crear_prestamo_directo(db, personal, datos)
+
+
+@router.get("/exportar")
+def exportar_prestamos(
+    formato: str = Query("xlsx", description="xlsx, pdf o csv"),
+    estado: Optional[List[str]] = Query(None),
+    q: Optional[str] = Query(None),
+    mas_antiguos_primero: bool = Query(False),
+    db: Session = Depends(obtener_db),
+    personal: Usuario = Depends(personal_requerido),
+):
+    """Descarga los prestamos con los mismos filtros y orden de la pantalla de prestamos."""
+    prestamos = consulta_prestamo_servicio.listar_para_exportar(
+        db, MAX_FILAS_EXPORTACION, estados=estado, texto=q, mas_antiguos_primero=mas_antiguos_primero
+    )
+    filtros = FiltrosReporte(estados=tuple(estado or ()), texto=q)
+    tabla = tablas.tabla_de_prestamos(prestamos, filtros, len(prestamos))
+    return respuesta_de_descarga(exportar(tabla, formato, "prestamos"))
 
 
 @router.get("/{prestamo_id}", response_model=PrestamoRespuesta)

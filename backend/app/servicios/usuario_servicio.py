@@ -2,11 +2,14 @@ from typing import List, Optional, Tuple
 from uuid import UUID
 from datetime import datetime
 from sqlalchemy.orm import Session
-from sqlalchemy import func, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.sql import Select
 from app.core.ordenamiento import Orden, aplicar_orden
 from app.core.paginacion import paginar
 from fastapi import HTTPException, status
+from app.core import reloj
+from app.core.constantes_prestamo import MULTA_PENDIENTE, MULTA_REPOSICION
+from app.modelos.multa import Multa
 from app.modelos.usuario import Usuario
 from app.core.seguridad import hashear_contrasena
 from app.servicios import bitacora_servicio
@@ -29,12 +32,15 @@ def _consulta_usuarios(
     rol: Optional[str] = None,
     activo: Optional[bool] = None,
     orden: Orden = Orden(),
+    multado: Optional[bool] = None,
 ) -> Select:
     """Arma la consulta de usuarios no eliminados con los filtros indicados.
 
     - `texto`: busca en nombre completo, username, correo y documento.
     - `rol`: rol exacto (admin, bibliotecario o estudiante).
     - `activo`: True/False para filtrar por estado; None no filtra.
+    - `multado`: True deja a quienes hoy tienen una multa vigente (no pueden pedir
+      materiales); False, a quienes no; None no filtra.
     """
     consulta = select(Usuario).where(Usuario.eliminado == False)  # noqa: E712
 
@@ -52,6 +58,14 @@ def _consulta_usuarios(
         consulta = consulta.where(Usuario.rol == rol)
     if activo is not None:
         consulta = consulta.where(Usuario.activo == activo)
+    if multado is not None:
+        con_multa = exists().where(
+            Multa.usuario_id == Usuario.id,
+            Multa.eliminado == False,  # noqa: E712
+            Multa.estado == MULTA_PENDIENTE,
+            or_(Multa.tipo == MULTA_REPOSICION, Multa.bloqueado_hasta > reloj.ahora_utc()),
+        )
+        consulta = consulta.where(con_multa if multado else ~con_multa)
 
     consulta = consulta.order_by(Usuario.fecha_creacion.desc(), Usuario.id)
     return aplicar_orden(consulta, orden, ORDENABLES, Usuario.id)
@@ -63,9 +77,11 @@ def listar_usuarios(
     rol: Optional[str] = None,
     activo: Optional[bool] = None,
     limite: Optional[int] = None,
+    orden: Orden = Orden(),
+    multado: Optional[bool] = None,
 ) -> List[Usuario]:
     """Lista usuarios (excluyendo eliminados), con filtros y tope opcionales."""
-    consulta = _consulta_usuarios(texto, rol, activo)
+    consulta = _consulta_usuarios(texto, rol, activo, orden, multado)
     if limite is not None:
         consulta = consulta.limit(limite)
     return list(db.execute(consulta).scalars().all())
@@ -79,9 +95,10 @@ def buscar_usuarios(
     rol: Optional[str] = None,
     activo: Optional[bool] = None,
     orden: Orden = Orden(),
+    multado: Optional[bool] = None,
 ) -> Tuple[List[Usuario], int]:
     """Una pagina de usuarios y el total que cumple el filtro."""
-    return paginar(db, _consulta_usuarios(texto, rol, activo, orden), pagina, tamano)
+    return paginar(db, _consulta_usuarios(texto, rol, activo, orden, multado), pagina, tamano)
 
 
 def obtener_usuario_por_id(db: Session, usuario_id: UUID) -> Optional[Usuario]:
