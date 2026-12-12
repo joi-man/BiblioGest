@@ -80,3 +80,20 @@ def test_el_encabezado_del_excel_queda_en_su_fila_con_color():
     fila = next(f for f in hoja.iter_rows() if f[0].value == "Solicitud")
     assert fila[0].fill.fill_type == "solid"
     assert hoja.freeze_panes == f"A{fila[0].row + 1}"
+
+
+def test_buscar_prestamos_por_texto_encuentra_por_persona_y_por_material(db, estudiante, categoria_libros, crear_material):
+    from app.modelos.prestamo_cabecera import PrestamoCabecera
+    from app.modelos.prestamo_detalle import PrestamoDetalle
+    from app.servicios.prestamos import consulta_prestamo_servicio as consultas
+
+    material = crear_material(categoria_libros, "BUS-77")
+    cabecera = PrestamoCabecera(usuario_id=estudiante.id, estado="activo")
+    db.add(cabecera)
+    db.flush()
+    db.add(PrestamoDetalle(prestamo_cabecera_id=cabecera.id, material_id=material.id))
+    db.commit()
+
+    assert [p.id for p in consultas.listar_prestamos(db, texto="BUS-77")] == [cabecera.id]
+    assert [p.id for p in consultas.listar_prestamos(db, texto=estudiante.username)] == [cabecera.id]
+    assert consultas.listar_prestamos(db, texto="no-existe-xyz") == []
