@@ -4,6 +4,8 @@ from typing import List
 
 # Tope de filas por archivo: un PDF o Excel gigante bloquearia el servidor.
 MAX_FILAS_EXPORTACION = 5000
+# Un PDF de miles de filas tarda demasiado en armarse y nadie lo lee entero: Excel y CSV si llevan todo.
+MAX_FILAS_PDF = 1000
 
 
 @dataclass(frozen=True)

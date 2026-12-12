@@ -4,6 +4,7 @@ import 'package:frontend/features/core/longitudes_campo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:frontend/app/auth_state.dart';
+import 'package:frontend/core/network/despertar_servidor.dart';
 import 'package:frontend/core/network/mensaje_error.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
 import 'package:frontend/features/auth/presentation/widgets/descargas_aplicaciones.dart';
@@ -81,6 +82,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final cargando = ref.watch(authProvider).isLoading;
+    final despertando = ref.watch(servidorDespiertoProvider).isLoading;
 
     return PanelAutenticacion(
       titulo: 'Iniciar sesión',
@@ -128,6 +130,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ? 'La contraseña es obligatoria'
                   : null,
             ),
+            if (despertando) ...[
+              const SizedBox(height: 12),
+              const _AvisoConectando(),
+            ],
             const SizedBox(height: 24),
             FilledButton(
               onPressed: cargando ? null : _iniciarSesion,
@@ -148,6 +154,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Explica la espera mientras el servidor despierta.
+class _AvisoConectando extends StatelessWidget {
+  const _AvisoConectando();
+
+  @override
+  Widget build(BuildContext context) {
+    final estilo = Theme.of(context).textTheme.bodySmall;
+    return Row(
+      children: [
+        const SizedBox(
+          height: 14,
+          width: 14,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'Conectando con el servidor… la primera vez puede tardar hasta un minuto.',
+            style: estilo,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frontend/core/archivos/guardar_archivo.dart';
 import 'package:frontend/core/local/modo_local.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
 import 'package:frontend/features/configuracion/ajustes_repository.dart';
+import 'package:frontend/features/configuracion/dialogo_editoriales.dart';
 import 'package:frontend/features/configuracion/inactividad_provider.dart';
 import 'package:frontend/features/core/widgets/ejecutar_accion.dart';
 import 'package:frontend/features/core/widgets/encabezado_pagina.dart';
@@ -53,6 +55,23 @@ class ConfiguracionScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 24),
                 const _AjusteLimitePrestamos(),
+                const SizedBox(height: 24),
+                const _AjusteRespaldo(),
+                const SizedBox(height: 24),
+                _Ajuste(
+                  titulo: 'Editoriales',
+                  explicacion:
+                      'Revise las editoriales cargadas y corrija un nombre en todos los '
+                      'materiales a la vez (por ejemplo, para unir dos escritas distinto).',
+                  selector: OutlinedButton.icon(
+                    onPressed: () => showDialog(
+                      context: context,
+                      builder: (_) => const DialogoEditoriales(),
+                    ),
+                    icon: const Icon(Icons.business_outlined),
+                    label: const Text('Ver editoriales'),
+                  ),
+                ),
                 // Las copias existen solo en el ejecutable de escritorio.
                 if (ref.watch(modoLocalProvider)) ...[
                   const SizedBox(height: 24),
@@ -105,6 +124,64 @@ class _AjusteLimitePrestamos extends ConsumerWidget {
               },
             ),
           ),
+    );
+  }
+}
+
+/// Respaldo de toda la base de datos, para guardarlo fuera del sistema.
+class _AjusteRespaldo extends ConsumerStatefulWidget {
+  const _AjusteRespaldo();
+
+  @override
+  ConsumerState<_AjusteRespaldo> createState() => _AjusteRespaldoState();
+}
+
+class _AjusteRespaldoState extends ConsumerState<_AjusteRespaldo> {
+  bool _descargando = false;
+
+  Future<void> _descargar() async {
+    setState(() => _descargando = true);
+    var guardado = false;
+    final ok = await ejecutarAccion(context, () async {
+      final bytes = await ref
+          .read(ajustesRepositoryProvider)
+          .descargarRespaldo();
+      final hoy = DateTime.now();
+      final fecha =
+          '${hoy.year}${hoy.month.toString().padLeft(2, '0')}'
+          '${hoy.day.toString().padLeft(2, '0')}';
+      final destino = await guardarArchivo(
+        bytes,
+        'respaldo_bibliogest_$fecha.json.gz',
+        'application/gzip',
+      );
+      guardado = destino != null;
+    }, exito: 'Respaldo listo');
+    if (mounted) setState(() => _descargando = false);
+    // Si cerró la ventana de "Guardar como", el aviso de éxito sobra.
+    if (ok && !guardado && mounted)
+      ScaffoldMessenger.of(context).clearSnackBars();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _Ajuste(
+      titulo: 'Respaldo de la base de datos',
+      explicacion:
+          'Descarga un archivo con todos los datos del sistema (materiales, usuarios, '
+          'préstamos, devoluciones, multas y bitácora). Contiene datos personales: '
+          'guárdelo en un lugar seguro.',
+      selector: FilledButton.icon(
+        onPressed: _descargando ? null : _descargar,
+        icon: _descargando
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.download_outlined),
+        label: const Text('Descargar respaldo'),
+      ),
     );
   }
 }

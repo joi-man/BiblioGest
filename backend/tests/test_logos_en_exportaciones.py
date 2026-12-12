@@ -23,7 +23,7 @@ def test_el_excel_trae_los_dos_escudos_y_la_tabla_sigue_ordenada():
     assert hoja["A1"].value == "Reporte de prueba"
     encabezado = next(f for f in hoja.iter_rows(values_only=True) if f[0] == "Persona")
     assert encabezado[:2] == ("Persona", "Estado")
-    assert hoja.freeze_panes == "A4"
+    assert hoja.freeze_panes == "A5"  # debajo del encabezado (fila 4)
 
 
 def test_el_pdf_con_escudos_se_genera():

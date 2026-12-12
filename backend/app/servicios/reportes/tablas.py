@@ -8,7 +8,7 @@ from app.core.hora_paraguay import a_paraguay
 from app.modelos.devolucion import Devolucion
 from app.modelos.prestamo_cabecera import PrestamoCabecera
 from app.servicios.exportacion.tabla_exportable import TablaExportable
-from app.servicios.exportacion.texto_listado import describir_filtros, etiqueta, texto
+from app.servicios.exportacion.texto_listado import describir_filtros, etiqueta, generado_en, texto
 from app.servicios.reportes.consultas import FiltrosReporte
 
 # Nombres que ve el personal (los mismos de la aplicacion).
@@ -38,7 +38,7 @@ def _describir(filtros: FiltrosReporte, total: int, **extra: Optional[object]) -
         rango = f"{filtros.desde.strftime('%d/%m/%Y') if filtros.desde else 'inicio'}" \
                 f" a {filtros.hasta.strftime('%d/%m/%Y') if filtros.hasta else 'hoy'}"
     resumen = describir_filtros(rango=rango, busqueda=filtros.texto, **extra)
-    return f"{resumen} | Total: {total} | Hora de Paraguay"
+    return f"{resumen} | Total: {total} | {generado_en()}"
 
 
 # ---------------------------------------------------------------------------

@@ -5,8 +5,25 @@ from passlib.context import CryptContext
 from .config import configuracion
 
 
-# Contexto para hashear contrasenas
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# Contexto para hashear contrasenas. Con 10 rondas (el minimo que recomienda OWASP)
+# verificar una clave tarda unos 100 ms en un equipo normal; con 12 eran 4 veces mas y
+# en el servidor gratuito el inicio de sesion demoraba varios segundos.
+RONDAS_BCRYPT = 10
+pwd_context = CryptContext(
+    schemes=["bcrypt"],
+    deprecated="auto",
+    bcrypt__default_rounds=RONDAS_BCRYPT,
+    bcrypt__min_rounds=RONDAS_BCRYPT,
+    bcrypt__max_rounds=RONDAS_BCRYPT,
+)
+
+
+def necesita_nuevo_hash(contrasena_hasheada: str) -> bool:
+    """Indica si el hash se hizo con otro costo y conviene recalcularlo al ingresar."""
+    try:
+        return pwd_context.needs_update(contrasena_hasheada)
+    except ValueError:
+        return False
 
 
 def hashear_contrasena(contrasena: str) -> str:

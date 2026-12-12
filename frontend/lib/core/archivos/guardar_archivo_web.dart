@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:web/web.dart' as web;
 
 /// Descarga [contenido] con el navegador y devuelve el nombre del archivo.
-Future<String> guardarArchivo(
+Future<String?> guardarArchivo(
   Uint8List contenido,
   String nombre,
   String tipoContenido,

@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from app.core import arranque_seguro
 from app.core.config import configuracion
 from app.core.database import SesionLocal, engine, Base, es_modo_local
@@ -17,11 +18,13 @@ from app.rutas import (
     categorias,
     dashboard,
     devoluciones,
+    editoriales,
     local,
     multas,
     materiales,
     prestamos,
     reportes,
+    respaldo,
     solicitudes,
     sync,
     usuarios,
@@ -77,6 +80,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Las listas grandes (cientos de KB de JSON) se comprimen: en el servidor gratuito la red es lo lento.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
 # Registrar rutas
 app.include_router(auth.router)
 app.include_router(usuarios.router)
@@ -91,6 +97,8 @@ app.include_router(ajustes_sistema.router)
 app.include_router(bitacora.router)
 app.include_router(dashboard.router)
 app.include_router(reportes.router)
+app.include_router(editoriales.router)
+app.include_router(respaldo.router)
 app.include_router(sync.router)
 
 # Solo el ejecutable de escritorio tiene configuracion y sincronizacion propias.

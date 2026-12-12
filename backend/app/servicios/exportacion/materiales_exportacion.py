@@ -3,7 +3,7 @@ from typing import Optional, Sequence
 
 from app.modelos.material import Material
 from app.servicios.exportacion.tabla_exportable import TablaExportable
-from app.servicios.exportacion.texto_listado import describir_filtros, etiqueta, si_no, texto
+from app.servicios.exportacion.texto_listado import describir_filtros, etiqueta, generado_en, si_no, texto
 
 COLUMNAS = [
     "Codigo",
@@ -64,5 +64,5 @@ def tabla_de_materiales(
         columnas=COLUMNAS,
         filas=filas,
         descripcion=describir_filtros(busqueda=busqueda, tipo=tipo, estado=estado, categoria=categoria)
-        + f" | Total: {len(filas)}",
+        + f" | Total: {len(filas)} | {generado_en()}",
     )

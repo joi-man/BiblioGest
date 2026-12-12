@@ -11,7 +11,7 @@ from app.modelos.autor import Autor
 from app.modelos.bitacora import BitacoraAccion
 from app.modelos.multa import Multa
 from app.servicios.exportacion.tabla_exportable import TablaExportable
-from app.servicios.exportacion.texto_listado import describir_filtros, etiqueta, texto
+from app.servicios.exportacion.texto_listado import describir_filtros, etiqueta, generado_en, texto
 from app.servicios.prestamos import sancion_servicio
 
 _FORMATO_FECHA = "%d/%m/%Y %H:%M"
@@ -36,7 +36,7 @@ def tabla_de_autores(autores: Sequence[Autor], cantidades: dict, busqueda: Optio
         titulo="Autores de BiblioGest",
         columnas=["Nombre", "Materiales"],
         filas=filas,
-        descripcion=describir_filtros(busqueda=busqueda) + f" | Total: {len(filas)}",
+        descripcion=describir_filtros(busqueda=busqueda) + f" | Total: {len(filas)} | {generado_en()}",
     )
 
 
@@ -70,7 +70,7 @@ def tabla_de_multas(multas: Sequence[Multa], filtro: Optional[str] = None, busqu
         titulo="Multas de BiblioGest",
         columnas=["Persona", "Documento", "Tipo", "Motivo", "Desde", "Estado"],
         filas=filas,
-        descripcion=describir_filtros(multas=filtro, busqueda=busqueda) + f" | Total: {len(filas)} | Hora de Paraguay",
+        descripcion=describir_filtros(multas=filtro, busqueda=busqueda) + f" | Total: {len(filas)} | {generado_en()}",
     )
 
 
@@ -103,5 +103,5 @@ def tabla_de_bitacora(
         columnas=["Fecha", "Persona", "Usuario", "Acción", "Sobre", "Detalles", "Dirección"],
         filas=filas,
         descripcion=describir_filtros(accion=accion, busqueda=busqueda, rango=rango)
-        + f" | Total: {len(filas)} | Hora de Paraguay",
+        + f" | Total: {len(filas)} | {generado_en()}",
     )

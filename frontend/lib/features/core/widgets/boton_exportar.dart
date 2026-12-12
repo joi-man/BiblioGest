@@ -40,7 +40,10 @@ class _BotonExportarState extends State<BotonExportar> {
         _nombreArchivo(formato),
         formato.tipoContenido,
       );
-      if (mounted) context.mostrarExito('Archivo guardado: $destino');
+      // Sin destino: la persona cerró la ventana de "Guardar como".
+      if (destino != null && mounted) {
+        context.mostrarExito('Archivo guardado: $destino');
+      }
     } catch (error) {
       if (mounted) context.mostrarError(mensajeDeError(error));
     } finally {
