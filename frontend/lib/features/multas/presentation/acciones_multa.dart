@@ -54,10 +54,7 @@ class _DialogoCumplirState extends State<_DialogoCumplir> {
     int? monto;
     if (resolucion == 'pago_costo') {
       monto = int.tryParse(_monto.text.trim());
-      if (monto == null || monto <= 0) {
-        setState(() => _error = 'Indica el monto que se pagó');
-        return;
-      }
+      if (monto != null && monto <= 0) monto = null;
     }
     Navigator.pop(context, (resolucion: resolucion, monto: monto));
   }
@@ -95,7 +92,7 @@ class _DialogoCumplirState extends State<_DialogoCumplir> {
                       maxLength: LongitudesCampo.monto,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       decoration: const InputDecoration(
-                        labelText: 'Monto pagado',
+                        labelText: 'Monto pagado (opcional)',
                         prefixText: 'Gs. ',
                         counterText: '',
                       ),

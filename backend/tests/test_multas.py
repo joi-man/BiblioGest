@@ -166,13 +166,11 @@ def test_una_reposicion_pendiente_no_se_cierra_con_el_tiempo(
     assert vigentes["total"] == 1 and vigentes["items"][0]["estado"] == "pendiente"
 
 
-def test_pagar_el_costo_exige_el_monto_y_lo_guarda(cliente, estudiante, bibliotecario):
+def test_pagar_el_costo_acepta_el_monto_opcional(cliente, estudiante, bibliotecario):
     multa = multar(cliente, bibliotecario, estudiante, tipo="reposicion", motivo="perdido").json()
     url = f"/api/multas/{multa['id']}/cumplir"
 
-    sin_monto = cliente.post(url, json={"resolucion": "pago_costo"}, headers=encabezados(bibliotecario))
     en_cero = cliente.post(url, json={"resolucion": "pago_costo", "monto": 0}, headers=encabezados(bibliotecario))
-    assert sin_monto.status_code == 400
     assert en_cero.status_code == 422
 
     pagada = cliente.post(
@@ -180,6 +178,16 @@ def test_pagar_el_costo_exige_el_monto_y_lo_guarda(cliente, estudiante, bibliote
     )
     assert pagada.status_code == 200
     assert float(pagada.json()["monto_pagado"]) == 85000
+
+
+def test_pagar_el_costo_sin_monto_es_valido(cliente, estudiante, bibliotecario):
+    multa = multar(cliente, bibliotecario, estudiante, tipo="reposicion", motivo="perdido").json()
+    r = cliente.post(
+        f"/api/multas/{multa['id']}/cumplir", json={"resolucion": "pago_costo"},
+        headers=encabezados(bibliotecario),
+    )
+    assert r.status_code == 200
+    assert r.json()["monto_pagado"] is None
 
 
 def test_el_monto_solo_se_guarda_si_se_pago(cliente, estudiante, bibliotecario):
