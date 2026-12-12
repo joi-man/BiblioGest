@@ -57,7 +57,7 @@ class Configuracion(BaseSettings):
 
     # Aplicacion
     NOMBRE_APLICACION: str = "BiblioGest API"
-    VERSION: str = "0.22.4"  # la misma que frontend/pubspec.yaml (lo vigila una prueba)
+    VERSION: str = "0.22.5"  # la misma que frontend/pubspec.yaml (lo vigila una prueba)
     # "produccion" exige una clave de sesion real y cierra CORS; Render lo detecta solo.
     ENTORNO: str = "desarrollo"
     MODO_DEBUG: bool = False
