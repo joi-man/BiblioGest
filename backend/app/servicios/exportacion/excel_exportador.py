@@ -33,16 +33,19 @@ def a_excel(tabla: TablaExportable) -> bytes:
     hoja.append([tabla.descripcion])
     hoja.append([])  # fila en blanco antes de la tabla
 
-    fila_encabezado = hoja.max_row + 1
     hoja.append(tabla.columnas)
+    # Se lee despues de agregarla: la fila en blanco anterior no cuenta para max_row.
+    fila_encabezado = hoja.max_row
     for celda in hoja[fila_encabezado]:
         celda.font = Font(bold=True, color="FFFFFF")
         celda.fill = PatternFill("solid", fgColor=_COLOR_ENCABEZADO)
         celda.alignment = Alignment(vertical="center")
 
+    numero = fila_encabezado  # cada fila de datos va a continuacion del encabezado
     for fila in tabla.filas:
         hoja.append(fila)
-        _forzar_texto(hoja[hoja.max_row])
+        numero += 1
+        _forzar_texto(hoja, numero, fila)
 
     _ajustar_anchos(hoja, tabla, fila_encabezado)
     hoja.freeze_panes = hoja.cell(row=fila_encabezado + 1, column=1)
@@ -72,15 +75,19 @@ def _poner_escudos(hoja) -> None:
         desplazamiento += ancho + 8
 
 
-def _forzar_texto(celdas) -> None:
-    """Marca cada celda como texto.
+_INICIO_DE_FORMULA = ("=", "+", "-", "@")
+
+
+def _forzar_texto(hoja, numero: int, fila) -> None:
+    """Marca como texto las celdas que parecerian una formula.
 
     Evita que un valor escrito por un usuario que empiece con "=" se ejecute
-    como formula al abrir el archivo.
+    como formula al abrir el archivo. Solo se revisan esas celdas: recorrer la
+    hoja entera en cada fila haria el archivo lentisimo con miles de filas.
     """
-    for celda in celdas:
-        if isinstance(celda.value, str):
-            celda.data_type = "s"
+    for columna, valor in enumerate(fila, start=1):
+        if isinstance(valor, str) and valor.startswith(_INICIO_DE_FORMULA):
+            hoja.cell(row=numero, column=columna).data_type = "s"
 
 
 def _ajustar_anchos(hoja, tabla: TablaExportable, fila_encabezado: int) -> None:

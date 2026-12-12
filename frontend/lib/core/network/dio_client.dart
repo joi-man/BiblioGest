@@ -3,13 +3,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/api_constants.dart';
 import '../local/modo_local.dart';
-import '../platform/plataforma.dart';
 import 'estado_conexion.dart';
 import 'reintento_interceptor.dart';
 
 final dioClientProvider = Provider<DioClient>((ref) {
-  // En el móvil, un corte de internet no debe mostrar un error al primer fallo.
-  return DioClient(ref.watch(urlApiProvider), reintentar: esDispositivoMovil);
+  // Un corte de internet o un servidor que está despertando no deben mostrar un
+  // error al primer fallo, en ninguna plataforma.
+  return DioClient(ref.watch(urlApiProvider), reintentar: true);
 });
 
 class DioClient {

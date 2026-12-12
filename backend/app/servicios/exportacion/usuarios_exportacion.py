@@ -3,7 +3,7 @@ from typing import Optional, Sequence
 
 from app.modelos.usuario import Usuario
 from app.servicios.exportacion.tabla_exportable import TablaExportable
-from app.servicios.exportacion.texto_listado import describir_filtros, etiqueta, texto
+from app.servicios.exportacion.texto_listado import describir_filtros, etiqueta, generado_en, texto
 
 COLUMNAS = ["Documento", "Nombre", "Apellido", "Usuario", "Correo", "Telefono", "Rol", "Estado"]
 
@@ -35,5 +35,5 @@ def tabla_de_usuarios(
         titulo="Usuarios de BiblioGest",
         columnas=COLUMNAS,
         filas=filas,
-        descripcion=describir_filtros(busqueda=busqueda, rol=rol, estado=estado, multa=con_multa) + f" | Total: {len(filas)}",
+        descripcion=describir_filtros(busqueda=busqueda, rol=rol, estado=estado, multa=con_multa) + f" | Total: {len(filas)} | {generado_en()}",
     )

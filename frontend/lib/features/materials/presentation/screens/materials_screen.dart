@@ -20,10 +20,11 @@ import 'package:frontend/features/materials/data/models/material_presentacion.da
 import 'package:frontend/features/materials/data/repositories/material_repository.dart';
 import 'package:frontend/features/materials/presentation/providers/inventario_provider.dart';
 import 'package:frontend/features/materials/presentation/providers/materiales_provider.dart';
+import 'package:frontend/features/materials/presentation/widgets/dialogo_historial_material.dart';
 import 'package:frontend/features/materials/presentation/widgets/dialogo_material.dart';
 import 'package:frontend/features/materials/presentation/widgets/filtros_materiales.dart';
 
-enum _AccionMaterial { editar, eliminar }
+enum _AccionMaterial { historial, editar, eliminar }
 
 /// Inventario: grilla paginada de libros y equipos con búsqueda, filtros y
 /// exportación a Excel y PDF.
@@ -302,10 +303,18 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
     return PopupMenuButton<_AccionMaterial>(
       tooltip: 'Más acciones',
       onSelected: (accion) => switch (accion) {
+        _AccionMaterial.historial => showDialog(
+          context: context,
+          builder: (_) => DialogoHistorialMaterial(material: material),
+        ),
         _AccionMaterial.editar => _abrirFormulario(material),
         _AccionMaterial.eliminar => _eliminar(material),
       },
       itemBuilder: (_) => const [
+        PopupMenuItem(
+          value: _AccionMaterial.historial,
+          child: Text('Ver historial'),
+        ),
         PopupMenuItem(value: _AccionMaterial.editar, child: Text('Editar')),
         PopupMenuItem(value: _AccionMaterial.eliminar, child: Text('Eliminar')),
       ],

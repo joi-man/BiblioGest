@@ -4,7 +4,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, select, or_
 from fastapi import HTTPException, status
 from app.modelos.usuario import Usuario
-from app.core.seguridad import hashear_contrasena, verificar_contrasena, crear_token_acceso
+from app.core.seguridad import (
+    crear_token_acceso,
+    hashear_contrasena,
+    necesita_nuevo_hash,
+    verificar_contrasena,
+)
 from app.core.config import configuracion
 from app.servicios import bitacora_servicio
 
@@ -61,6 +66,11 @@ def autenticar_usuario(
             detail=MENSAJE_SUSPENDIDO,
         )
     
+    # Las claves guardadas con el costo anterior se recalculan una vez, con la clave recien
+    # verificada, para que los ingresos siguientes sean mas rapidos.
+    if necesita_nuevo_hash(usuario.contrasena_hash):
+        usuario.contrasena_hash = hashear_contrasena(contrasena)
+
     bitacora_servicio.registrar_login(
         db=db,
         usuario_id=usuario.id,

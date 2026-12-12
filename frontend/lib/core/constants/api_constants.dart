@@ -20,6 +20,8 @@ class ApiConstants {
   static const String dashboard = '/api/dashboard';
 
   // Timeouts
-  static const int connectTimeout = 15000;
-  static const int receiveTimeout = 15000;
+  // El servidor gratuito se duerme y tarda cerca de un minuto en despertar; las
+  // exportaciones grandes también demoran. Con 15 s se cortaba antes de tiempo.
+  static const int connectTimeout = 30000;
+  static const int receiveTimeout = 90000;
 }

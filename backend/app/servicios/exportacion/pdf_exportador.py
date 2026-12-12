@@ -9,11 +9,12 @@ from reportlab.lib.units import cm
 from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.servicios.exportacion.logos import logo_fcea, logo_unc
-from app.servicios.exportacion.tabla_exportable import TablaExportable
+from app.servicios.exportacion.tabla_exportable import MAX_FILAS_PDF, TablaExportable
 
 _COLOR_ENCABEZADO = colors.HexColor("#3B2F2A")
 _COLOR_FILA_ALTERNA = colors.HexColor("#F5EFE6")
 _COLOR_LINEA = colors.HexColor("#D9CFC1")
+_FILAS_POR_TRAMO = 60
 
 
 def a_pdf(tabla: TablaExportable) -> bytes:
@@ -34,19 +35,28 @@ def a_pdf(tabla: TablaExportable) -> bytes:
         "encabezado", parent=estilo_celda, textColor=colors.white, fontName="Helvetica-Bold"
     )
 
+    filas = tabla.filas[:MAX_FILAS_PDF]
+    descripcion = tabla.descripcion
+    if len(tabla.filas) > MAX_FILAS_PDF:
+        descripcion += (
+            f" | Se muestran las primeras {MAX_FILAS_PDF} filas; para ver todas use Excel o CSV"
+        )
+
     elementos = [_encabezado(tabla, estilos, documento.width)]
-    if tabla.descripcion:
-        elementos.append(Paragraph(escape(tabla.descripcion), estilos["Normal"]))
+    if descripcion:
+        elementos.append(Paragraph(escape(descripcion), estilos["Normal"]))
     elementos.append(Spacer(1, 0.4 * cm))
 
     # Cada celda es un Paragraph para que el texto largo se ajuste a la columna.
-    datos = [[Paragraph(escape(c), estilo_encabezado) for c in tabla.columnas]]
-    for fila in tabla.filas:
-        datos.append([Paragraph(escape(str(valor)), estilo_celda) for valor in fila])
-
-    grilla = Table(datos, repeatRows=1)
-    grilla.setStyle(_estilo_tabla(len(datos)))
-    elementos.append(grilla)
+    # La tabla se arma por tramos: una sola tabla de miles de filas tarda mucho en partirse en paginas.
+    encabezado = [Paragraph(escape(c), estilo_encabezado) for c in tabla.columnas]
+    for inicio in range(0, max(len(filas), 1), _FILAS_POR_TRAMO):
+        datos = [encabezado]
+        for fila in filas[inicio:inicio + _FILAS_POR_TRAMO]:
+            datos.append([Paragraph(escape(str(valor)), estilo_celda) for valor in fila])
+        grilla = Table(datos, repeatRows=1)
+        grilla.setStyle(_estilo_tabla(len(datos)))
+        elementos.append(grilla)
 
     documento.build(elementos, onFirstPage=_numerar_pagina, onLaterPages=_numerar_pagina)
     return salida.getvalue()
