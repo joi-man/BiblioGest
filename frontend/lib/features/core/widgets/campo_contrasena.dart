@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:frontend/features/core/longitudes_campo.dart';
 import 'package:frontend/features/core/politica_contrasena.dart';
 
 /// Campo de contraseña con su propio botón para ver u ocultar lo escrito.
@@ -43,6 +45,9 @@ class _CampoContrasenaState extends State<CampoContrasena> {
         TextFormField(
           controller: widget.controlador,
           obscureText: _oculta,
+          inputFormatters: [
+            LengthLimitingTextInputFormatter(LongitudesCampo.contrasena),
+          ],
           autofocus: widget.autofocus,
           onFieldSubmitted: widget.alEnviar == null
               ? null

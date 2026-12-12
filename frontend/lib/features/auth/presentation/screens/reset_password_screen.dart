@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:frontend/features/core/longitudes_campo.dart';
 import 'package:frontend/features/core/politica_contrasena.dart';
 import 'package:frontend/features/core/widgets/campo_contrasena.dart';
 import 'package:flutter/services.dart';
@@ -96,6 +97,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               textCapitalization: TextCapitalization.none,
               autocorrect: false,
               enableSuggestions: false,
+              inputFormatters: LongitudesCampo.hasta(LongitudesCampo.correo),
               decoration: const InputDecoration(
                 labelText: 'Correo electrónico',
                 prefixIcon: Icon(Icons.mail_outline),

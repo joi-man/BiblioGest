@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:frontend/features/core/longitudes_campo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/utils/formato_fecha.dart';
 import 'package:frontend/features/core/widgets/ejecutar_accion.dart';
@@ -234,12 +236,17 @@ class _DialogoMultasState extends ConsumerState<_DialogoMultas> {
           TextField(
             controller: _dias,
             keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(LongitudesCampo.dias),
+            ],
             decoration: const InputDecoration(labelText: 'Días de suspensión'),
           ),
         ],
         const SizedBox(height: 12),
         TextField(
           controller: _descripcion,
+          maxLength: LongitudesCampo.motivo,
           decoration: const InputDecoration(labelText: 'Detalle (opcional)'),
         ),
         const SizedBox(height: 12),

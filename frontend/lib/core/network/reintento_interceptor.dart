@@ -13,7 +13,7 @@ const String extraSinReintento = 'sinReintento';
 ///
 /// Qué se reintenta:
 /// - Siempre: no se pudo abrir la conexión (la petición ni siquiera salió).
-/// - Solo en lecturas (GET): se agotó el tiempo esperando la respuesta o el
+/// - Solo en lecturas (GET) y en el inicio de sesión: se agotó el tiempo esperando la respuesta o el
 ///   servidor respondió 502, 503 o 504 (por ejemplo, mientras despierta).
 ///   Una escritura que pudo llegar al servidor no se repite, para no duplicarla.
 class ReintentoInterceptor extends Interceptor {
@@ -85,16 +85,19 @@ class ReintentoInterceptor extends Interceptor {
         return true;
       case DioExceptionType.receiveTimeout:
       case DioExceptionType.sendTimeout:
-        return _esLectura(error);
+        return _esRepetible(error);
       case DioExceptionType.badResponse:
         final codigo = error.response?.statusCode;
-        return _esLectura(error) &&
+        return _esRepetible(error) &&
             (codigo == 502 || codigo == 503 || codigo == 504);
       default:
         return false;
     }
   }
 
-  bool _esLectura(DioException error) =>
-      error.requestOptions.method.toUpperCase() == 'GET';
+  /// Se puede repetir sin riesgo: una lectura, o el inicio de sesión (repetirlo
+  /// no duplica nada; es justo lo que hace falta cuando el servidor despierta).
+  bool _esRepetible(DioException error) =>
+      error.requestOptions.method.toUpperCase() == 'GET' ||
+      error.requestOptions.path == '/api/auth/login';
 }

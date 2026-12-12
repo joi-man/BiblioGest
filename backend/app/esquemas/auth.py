@@ -4,8 +4,8 @@ from app.core.politica_contrasena import validar_contrasena
 
 
 class LoginRequest(BaseModel):
-    correo_o_usuario: str
-    contrasena: str
+    correo_o_usuario: str = Field(..., min_length=1, max_length=255)
+    contrasena: str = Field(..., min_length=1, max_length=128)
 
 
 class OlvidoContrasenaRequest(BaseModel):
@@ -30,7 +30,7 @@ class RestablecerContrasenaRequest(BaseModel):
 class CambiarContrasenaRequest(BaseModel):
     """Cambio de contrasena de quien tiene la sesion iniciada."""
 
-    contrasena_actual: str = Field(..., min_length=1)
+    contrasena_actual: str = Field(..., min_length=1, max_length=128)
     nueva_contrasena: str
 
     _politica = field_validator("nueva_contrasena")(validar_contrasena)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/features/core/longitudes_campo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/features/core/widgets/ejecutar_accion.dart';
 import 'package:frontend/features/multas/data/multa.dart';
@@ -48,6 +49,7 @@ Future<bool> anularMulta(
       content: TextField(
         controller: controlador,
         autofocus: true,
+        maxLength: LongitudesCampo.motivo,
         decoration: const InputDecoration(labelText: 'Motivo (obligatorio)'),
       ),
       actions: [

@@ -110,6 +110,26 @@ void main() {
       expect(t.servidor.peticiones, 2);
     });
 
+    test('el inicio de sesión se reintenta si el servidor está despertando (502, 503, tiempo agotado)', () async {
+      final t = _montar([502, DioExceptionType.receiveTimeout, 200]);
+
+      final respuesta = await t.dio.post('/api/auth/login', data: {});
+
+      expect(respuesta.statusCode, 200);
+      expect(t.servidor.peticiones, 3);
+    });
+
+    test('un 401 del inicio de sesión no se reintenta', () async {
+      final t = _montar([401, 200]);
+
+      await expectLater(
+        t.dio.post('/api/auth/login', data: {}),
+        throwsA(isA<DioException>()),
+      );
+
+      expect(t.servidor.peticiones, 1);
+    });
+
     test('un 503 en una lectura (servidor despertando) se reintenta', () async {
       final t = _montar([503, 200]);
 

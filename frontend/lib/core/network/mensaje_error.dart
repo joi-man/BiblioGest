@@ -27,6 +27,10 @@ String mensajeDeError(Object error) {
       return 'No se encontró lo que buscabas';
     case 422:
       return 'Revisa los datos ingresados';
+    case 502:
+    case 503:
+    case 504:
+      return 'El servidor está despertando. Espera unos segundos e inténtalo de nuevo';
   }
 
   switch (error.type) {

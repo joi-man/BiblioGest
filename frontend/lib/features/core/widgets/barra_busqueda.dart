@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:frontend/features/core/longitudes_campo.dart';
 
 /// Campo de búsqueda con icono de lupa y botón para limpiar el texto.
 ///
@@ -57,6 +58,7 @@ class _BarraBusquedaState extends State<BarraBusqueda> {
     return TextField(
       controller: _controlador,
       onChanged: _programarAviso,
+      inputFormatters: LongitudesCampo.hasta(LongitudesCampo.busqueda),
       decoration: InputDecoration(
         hintText: widget.sugerencia,
         prefixIcon: const Icon(Icons.search),

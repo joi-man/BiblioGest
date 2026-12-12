@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/api_constants.dart';
@@ -45,7 +46,7 @@ class DioClient {
 
     _dio.interceptors.addAll([
       _AuthInterceptor(() => alSesionExpirada, () => cambiandoDeDatos),
-      _LogInterceptor(),
+      if (kDebugMode) _LogInterceptor(),
       if (reintentar) ReintentoInterceptor(_dio, estadoConexion),
     ]);
   }
