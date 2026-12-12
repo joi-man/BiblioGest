@@ -123,6 +123,7 @@ La institución resuelve las multas fuera del sistema (reponer el material o su 
 
 Estados: `pendiente` (vigente si la reposición no se cumplió o la suspensión no venció), `cumplida` y `anulada` (se registró por error o se perdonó; exige un motivo).
 
+- **Desde la devolución:** si algún item se recibe fuera de plazo, el diálogo de devolución ofrece la casilla «Registrar multa por el retraso», con una suspensión propuesta de un día por día de retraso (editable, de 1 a 365). Se crea después de guardar la devolución y queda asociada al item más atrasado.
 - **Vista central:** el menú **Multas** lista las de todas las personas (por defecto, solo las vigentes; también cumplidas, anuladas o todas), con búsqueda por nombre, usuario o documento, paginado y las acciones de cumplir y anular.
 - El personal también las registra y resuelve por persona en **Usuarios → Más acciones → Multas**. En el listado, quien tiene una vigente muestra la marca **Multado**.
 - Al recibir un material **perdido** o con **daño mayor**, el sistema crea sola una multa de reposición pendiente (el personal puede anularla).
