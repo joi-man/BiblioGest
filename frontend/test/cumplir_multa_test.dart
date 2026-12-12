@@ -68,21 +68,26 @@ void main() {
     expect(find.textContaining('mismo ejemplar'), findsOneWidget);
   });
 
-  testWidgets('pagar el costo pide el monto y lo envía', (tester) async {
+  testWidgets('pagar el costo permite anotar el monto y se puede omitir', (
+    tester,
+  ) async {
     final repo = await _abrir(tester);
 
     await tester.tap(find.text('Pagó el costo'));
     await tester.pump();
     await tester.tap(find.text('Marcar cumplida'));
-    await tester.pump();
-    expect(find.text('Indica el monto que se pagó'), findsOneWidget);
-    expect(repo.pedidos, isEmpty);
+    await tester.pumpAndSettle();
+    expect(repo.pedidos, [(resolucion: 'pago_costo', monto: null)]);
+    repo.pedidos.clear();
 
+    final repo2 = await _abrir(tester);
+    await tester.tap(find.text('Pagó el costo'));
+    await tester.pump();
     await tester.enterText(find.byType(TextField), '85000');
     await tester.tap(find.text('Marcar cumplida'));
     await tester.pumpAndSettle();
 
-    expect(repo.pedidos, [(resolucion: 'pago_costo', monto: 85000)]);
+    expect(repo2.pedidos, [(resolucion: 'pago_costo', monto: 85000)]);
   });
 
   testWidgets('las otras formas no piden monto', (tester) async {

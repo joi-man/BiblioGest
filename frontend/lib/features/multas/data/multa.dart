@@ -117,7 +117,7 @@ const resolucionesMulta = <String, String>{
 const ayudaResolucionesMulta = <String, String>{
   'devolvio_material': 'Trajo el mismo ejemplar que faltaba o se daba por perdido.',
   'entrego_nuevo': 'Trajo otro ejemplar igual, comprado o conseguido por su cuenta.',
-  'pago_costo': 'Pagó lo que cuesta el material. Hay que anotar el monto.',
+  'pago_costo': 'Pagó lo que cuesta el material. El monto es opcional.',
   'otra': 'Cualquier otro arreglo con la institución.',
 };
 

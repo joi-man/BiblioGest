@@ -245,8 +245,6 @@ def cumplir(
 ) -> Multa:
     if resolucion not in RESOLUCIONES_MULTA:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Resolucion no valida")
-    if resolucion == "pago_costo" and monto is None:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Indica el monto que se pago")
     if resolucion != "pago_costo":
         monto = None  # el monto solo tiene sentido cuando se pago
     multa = _obtener_pendiente(db, multa_id)
