@@ -125,5 +125,34 @@ void main() {
       final boton = tester.widget<FilledButton>(find.byType(FilledButton));
       expect(boton.onPressed, isNull);
     });
+
+    testWidgets('si hay retraso ofrece registrar la multa con los días propuestos', (tester) async {
+      final hace3Dias = DateTime.now().subtract(const Duration(days: 3)).toUtc().toIso8601String();
+      final prestamo = prestamoDePrueba(
+        estado: 'activo',
+        detalles: [jsonDetalle(id: 'a', titulo: 'Proyector', codigo: 'P-1', fechaEsperada: hace3Dias)],
+      );
+      await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(
+          theme: TemaApp.claro,
+          home: Scaffold(body: DialogoDevolver(prestamo: prestamo)),
+        ),
+      ));
+
+      expect(find.text('Registrar multa por el retraso'), findsOneWidget);
+      expect(find.text('Días de suspensión *'), findsNothing);
+
+      await tester.tap(find.text('Registrar multa por el retraso'));
+      await tester.pump();
+
+      expect(find.text('Días de suspensión *'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, '4'), findsOneWidget); // 3 días tarde + el día en curso
+    });
+
+    testWidgets('sin retraso no ofrece multa', (tester) async {
+      await abrirDialogo(tester);
+
+      expect(find.text('Registrar multa por el retraso'), findsNothing);
+    });
   });
 }

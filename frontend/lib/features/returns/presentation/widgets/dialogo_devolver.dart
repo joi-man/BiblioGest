@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/theme/colores_app.dart';
 import 'package:frontend/core/theme/tipografia_app.dart';
+import 'package:frontend/features/core/widgets/alertas.dart';
 import 'package:frontend/features/core/widgets/ejecutar_accion.dart';
 import 'package:frontend/features/loans/data/models/devolucion.dart';
 import 'package:frontend/features/loans/data/models/prestamo.dart';
 import 'package:frontend/features/loans/data/models/prestamo_detalle.dart';
 import 'package:frontend/features/loans/presentation/providers/acciones_prestamo.dart';
+import 'package:frontend/features/multas/data/multa_repository.dart';
 import 'package:frontend/features/returns/data/models/fecha_recepcion.dart';
 import 'package:frontend/features/returns/data/repositories/devolucion_repository.dart';
 import 'package:frontend/features/returns/presentation/widgets/campo_fecha_recepcion.dart';
@@ -32,8 +34,10 @@ class _DialogoDevolverState extends ConsumerState<DialogoDevolver> {
   final _observaciones = TextEditingController();
   final _motivoFecha = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  final _diasMulta = TextEditingController();
   DateTime? _recibidoEn;
   bool _guardando = false;
+  bool _multar = false;
 
   @override
   void initState() {
@@ -47,16 +51,51 @@ class _DialogoDevolverState extends ConsumerState<DialogoDevolver> {
   void dispose() {
     _observaciones.dispose();
     _motivoFecha.dispose();
+    _diasMulta.dispose();
     super.dispose();
   }
 
   int get _cantidad => _seleccionado.values.where((v) => v).length;
+
+  /// Items marcados que ya pasaron de plazo (al recibirlos hoy o en la fecha indicada).
+  List<PrestamoDetalle> get _conRetraso {
+    final recibido = _recibidoEn ?? DateTime.now();
+    return [
+      for (final d in _pendientes)
+        if (_seleccionado[d.id]! &&
+            d.fechaDevolucionEsperada != null &&
+            d.fechaDevolucionEsperada!.isBefore(recibido))
+          d,
+    ];
+  }
+
+  /// Días de retraso del item más atrasado, como propuesta de suspensión.
+  int get _diasDeRetraso {
+    final recibido = _recibidoEn ?? DateTime.now();
+    var maximo = 1;
+    for (final d in _conRetraso) {
+      final dias = recibido.difference(d.fechaDevolucionEsperada!).inDays + 1;
+      if (dias > maximo) maximo = dias;
+    }
+    return maximo.clamp(1, 365);
+  }
+
+  String? _validarDiasMulta(String? valor) {
+    final dias = int.tryParse((valor ?? '').trim());
+    if (dias == null || dias < 1 || dias > 365) return 'Entre 1 y 365 días';
+    return null;
+  }
 
   Future<void> _registrar() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _guardando = true);
 
     final observaciones = _observaciones.text.trim();
+    // Se toma antes de esperar: la pantalla puede cambiar mientras se guarda.
+    final multar = _multar && _conRetraso.isNotEmpty;
+    final dias = int.tryParse(_diasMulta.text.trim()) ?? 1;
+    final detalleMasAtrasado = multar ? _conRetraso.first : null;
+    final contexto = context;
     final items = [
       for (final detalle in _pendientes)
         if (_seleccionado[detalle.id]!)
@@ -84,9 +123,42 @@ class _DialogoDevolverState extends ConsumerState<DialogoDevolver> {
 
     if (!mounted) return;
     if (registrado) {
+      if (multar) await _registrarMulta(contexto, detalleMasAtrasado, dias);
+      if (!mounted) return;
       Navigator.pop(context);
     } else {
       setState(() => _guardando = false);
+    }
+  }
+
+  /// Registra la suspensión por el retraso. La devolución ya quedó guardada: si
+  /// la multa falla se avisa, para que el personal la cree desde Multas.
+  Future<void> _registrarMulta(
+    BuildContext contexto,
+    PrestamoDetalle? detalle,
+    int dias,
+  ) async {
+    final repositorio = ref.read(multaRepositoryProvider);
+    final usuarioId = widget.prestamo.usuario.id;
+    try {
+      await repositorio.crear(
+        usuarioId: usuarioId,
+        tipo: 'suspension',
+        motivo: 'retraso',
+        dias: dias,
+        descripcion: 'Retraso al devolver',
+        prestamoDetalleId: detalle?.id,
+      );
+      if (contexto.mounted) {
+        contexto.mostrarExito('Multa registrada: suspensión de $dias días');
+      }
+    } catch (error) {
+      if (contexto.mounted) {
+        contexto.mostrarError(
+          'La devolución quedó registrada, pero la multa no se pudo crear. '
+          'Regístrala desde el menú Multas.',
+        );
+      }
     }
   }
 
@@ -138,6 +210,7 @@ class _DialogoDevolverState extends ConsumerState<DialogoDevolver> {
                         validator: FechaRecepcion.validarMotivo,
                       ),
                     ],
+                    if (_conRetraso.isNotEmpty) _bloqueMulta(),
                     const SizedBox(height: 4),
                     TextField(
                       controller: _observaciones,
@@ -155,6 +228,56 @@ class _DialogoDevolverState extends ConsumerState<DialogoDevolver> {
             _acciones(),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _bloqueMulta() {
+    final colores = context.colores;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(4, 4, 12, 8),
+      decoration: BoxDecoration(
+        border: Border.all(color: _multar ? colores.vencido : colores.linea),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CheckboxListTile(
+            value: _multar,
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Registrar multa por el retraso'),
+            subtitle: const Text(
+              'Suspende nuevos préstamos de esta persona por unos días',
+            ),
+            onChanged: _guardando
+                ? null
+                : (v) => setState(() {
+                    _multar = v ?? false;
+                    if (_multar && _diasMulta.text.isEmpty) {
+                      _diasMulta.text = '$_diasDeRetraso';
+                    }
+                  }),
+          ),
+          if (_multar)
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: SizedBox(
+                width: 220,
+                child: TextFormField(
+                  controller: _diasMulta,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Días de suspensión *',
+                    helperText: 'Propuesta: un día por día de retraso',
+                  ),
+                  validator: _validarDiasMulta,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

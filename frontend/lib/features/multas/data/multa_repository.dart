@@ -50,6 +50,7 @@ class MultaRepository {
     required String motivo,
     String? descripcion,
     int? dias,
+    String? prestamoDetalleId,
   }) async {
     await _dio.post(
       '/api/multas/',
@@ -60,6 +61,7 @@ class MultaRepository {
         if (descripcion != null && descripcion.isNotEmpty)
           'descripcion': descripcion,
         if (dias != null) 'dias': dias,
+        if (prestamoDetalleId != null) 'prestamo_detalle_id': prestamoDetalleId,
       },
     );
   }
