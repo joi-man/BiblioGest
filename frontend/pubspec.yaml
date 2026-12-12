@@ -1,7 +1,7 @@
 name: frontend
 description: "BiblioGest - Sistema Multiplataforma de Gestion Bibliotecaria"
 publish_to: 'none'
-version: 0.22.4+27
+version: 0.22.5+28
 
 environment:
   sdk: ^3.8.1
