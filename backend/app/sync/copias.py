@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.core import reloj
 from app.core.database import Base
 from app.core.migracion_autores import actualizar_esquema_materiales
+from app.core.migracion_multa_monto import agregar_monto_pagado
 from app.core.migracion_retiro import agregar_fecha_retiro_solicitada
 from app.modelos.sincronizacion import SyncLote
 from app.sync import estado_local
@@ -170,6 +171,7 @@ def restaurar(db: Session, copia_id: str, mantener_servidor: bool = False) -> No
     with motor_bd.begin() as conexion:
         actualizar_esquema_materiales(conexion)
         agregar_fecha_retiro_solicitada(conexion)
+        agregar_monto_pagado(conexion)
 
     if not mantener_servidor:
         estado_local.escribir(db, estado_local.CLAVE_SERVIDOR_URL, None)

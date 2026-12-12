@@ -180,6 +180,8 @@ class _MultasScreenState extends ConsumerState<MultasScreen> {
                                       m.vigente &&
                                       m.bloqueadoHasta != null
                                   ? 'Hasta ${FormatoFecha.fechaHora(m.bloqueadoHasta!)}'
+                                  : m.estado == 'cumplida' && m.resolucion != null
+                                  ? '${m.estadoTexto} · ${m.resolucionTexto}'
                                   : m.estadoTexto,
                             ),
                           ),

@@ -69,7 +69,7 @@ def test_anular_levanta_la_restriccion_y_no_se_resuelve_dos_veces(
     assert solicitar(cliente, estudiante, libro).status_code == 201
 
     otra = cliente.post(
-        f"/api/multas/{multa['id']}/cumplir", json={"resolucion": "pago_costo"},
+        f"/api/multas/{multa['id']}/cumplir", json={"resolucion": "pago_costo", "monto": 150000},
         headers=encabezados(bibliotecario),
     )
     assert otra.status_code == 409
@@ -117,7 +117,7 @@ def test_la_vista_central_lista_solo_las_multas_vigentes_y_se_puede_filtrar(
     vigente = multar(cliente, bibliotecario, estudiante).json()
     cerrada = multar(cliente, bibliotecario, otro_estudiante).json()
     cliente.post(
-        f"/api/multas/{cerrada['id']}/cumplir", json={"resolucion": "pago_costo"},
+        f"/api/multas/{cerrada['id']}/cumplir", json={"resolucion": "pago_costo", "monto": 150000},
         headers=encabezados(bibliotecario),
     )
 
@@ -164,3 +164,32 @@ def test_una_reposicion_pendiente_no_se_cierra_con_el_tiempo(
     vigentes = cliente.get("/api/multas/", headers=encabezados(bibliotecario)).json()
 
     assert vigentes["total"] == 1 and vigentes["items"][0]["estado"] == "pendiente"
+
+
+def test_pagar_el_costo_exige_el_monto_y_lo_guarda(cliente, estudiante, bibliotecario):
+    multa = multar(cliente, bibliotecario, estudiante, tipo="reposicion", motivo="perdido").json()
+    url = f"/api/multas/{multa['id']}/cumplir"
+
+    sin_monto = cliente.post(url, json={"resolucion": "pago_costo"}, headers=encabezados(bibliotecario))
+    en_cero = cliente.post(url, json={"resolucion": "pago_costo", "monto": 0}, headers=encabezados(bibliotecario))
+    assert sin_monto.status_code == 400
+    assert en_cero.status_code == 422
+
+    pagada = cliente.post(
+        url, json={"resolucion": "pago_costo", "monto": 85000}, headers=encabezados(bibliotecario)
+    )
+    assert pagada.status_code == 200
+    assert float(pagada.json()["monto_pagado"]) == 85000
+
+
+def test_el_monto_solo_se_guarda_si_se_pago(cliente, estudiante, bibliotecario):
+    multa = multar(cliente, bibliotecario, estudiante, tipo="reposicion", motivo="perdido").json()
+
+    cumplida = cliente.post(
+        f"/api/multas/{multa['id']}/cumplir",
+        json={"resolucion": "entrego_nuevo", "monto": 5000},
+        headers=encabezados(bibliotecario),
+    )
+
+    assert cumplida.status_code == 200
+    assert cumplida.json()["monto_pagado"] is None
