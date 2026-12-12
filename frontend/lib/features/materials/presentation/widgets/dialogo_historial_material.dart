@@ -28,7 +28,7 @@ class DialogoHistorialMaterial extends ConsumerWidget {
     return AlertDialog(
       title: Text('Historial de "${material.titulo}" (${material.codigo})'),
       content: SizedBox(
-        width: 760,
+        width: 920,
         height: 380,
         child: historial.when(
           loading: () => const Center(child: CircularProgressIndicator()),

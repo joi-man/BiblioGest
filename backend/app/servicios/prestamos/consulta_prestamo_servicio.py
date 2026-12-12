@@ -44,10 +44,13 @@ def _filtro_texto(texto: str):
             Usuario.numero_documento.ilike(patron),
         ),
     )
-    de_un_material = exists().where(
-        PrestamoDetalle.prestamo_cabecera_id == PrestamoCabecera.id,
-        Material.id == PrestamoDetalle.material_id,
-        or_(Material.titulo.ilike(patron), Material.codigo.ilike(patron)),
+    # Primero se buscan los materiales que coinciden (pocos) y luego sus prestamos: con un EXISTS
+    # correlacionado la base recorria todos los renglones de cada prestamo y tardaba segundos.
+    materiales = select(Material.id).where(
+        or_(Material.titulo.ilike(patron), Material.codigo.ilike(patron))
+    )
+    de_un_material = PrestamoCabecera.id.in_(
+        select(PrestamoDetalle.prestamo_cabecera_id).where(PrestamoDetalle.material_id.in_(materiales))
     )
     return or_(del_usuario, de_un_material)
 
