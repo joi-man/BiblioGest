@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 import 'package:frontend/features/authors/data/models/autor.dart';
 import 'package:frontend/features/materials/data/models/material.dart';
 import 'package:frontend/features/materials/data/repositories/material_repository.dart';
@@ -20,6 +21,7 @@ class ConsultaInventario {
     this.autor,
     this.pagina = 1,
     this.tamano = 10,
+    this.orden = OrdenGrilla.ninguno,
   });
 
   final String texto;
@@ -31,6 +33,7 @@ class ConsultaInventario {
   final Autor? autor;
   final int pagina;
   final int tamano;
+  final OrdenGrilla orden;
 
   /// Cambia el filtro y vuelve a la primera página, porque la página anterior
   /// puede no existir con el nuevo filtro. Los filtros que aceptan "ninguno"
@@ -49,6 +52,7 @@ class ConsultaInventario {
       categoriaId: categoriaId != null ? categoriaId() : this.categoriaId,
       autor: autor != null ? autor() : this.autor,
       tamano: tamano,
+      orden: orden,
     );
   }
 
@@ -60,6 +64,7 @@ class ConsultaInventario {
     autor: autor,
     pagina: nueva,
     tamano: tamano,
+    orden: orden,
   );
 
   /// Cambia las filas por página y vuelve a la primera.
@@ -70,6 +75,18 @@ class ConsultaInventario {
     categoriaId: categoriaId,
     autor: autor,
     tamano: nuevo,
+    orden: orden,
+  );
+
+  /// Cambia el orden y vuelve a la primera página.
+  ConsultaInventario conOrden(OrdenGrilla nuevo) => ConsultaInventario(
+    texto: texto,
+    tipo: tipo,
+    estado: estado,
+    categoriaId: categoriaId,
+    autor: autor,
+    tamano: tamano,
+    orden: nuevo,
   );
 
   @override
@@ -81,11 +98,20 @@ class ConsultaInventario {
       other.categoriaId == categoriaId &&
       other.autor?.id == autor?.id &&
       other.pagina == pagina &&
-      other.tamano == tamano;
+      other.tamano == tamano &&
+      other.orden == orden;
 
   @override
-  int get hashCode =>
-      Object.hash(texto, tipo, estado, categoriaId, autor?.id, pagina, tamano);
+  int get hashCode => Object.hash(
+    texto,
+    tipo,
+    estado,
+    categoriaId,
+    autor?.id,
+    pagina,
+    tamano,
+    orden,
+  );
 }
 
 /// Una página del inventario según la [ConsultaInventario]. Se recarga al cambiar la sesión.
@@ -113,5 +139,6 @@ final inventarioPaginadoProvider =
             autorId: consulta.autor?.id,
             pagina: consulta.pagina,
             tamano: consulta.tamano,
+            orden: consulta.orden,
           );
     });

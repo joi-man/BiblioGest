@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/network/dio_client.dart';
 import 'package:frontend/core/utils/formato_fecha.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 import 'package:frontend/features/core/widgets/confirmacion.dart';
 import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/features/core/widgets/controles_paginacion.dart';
@@ -39,6 +40,7 @@ class PestanaCopias extends ConsumerStatefulWidget {
 class _PestanaCopiasState extends ConsumerState<PestanaCopias> {
   int _pagina = 1;
   int _tamano = 10;
+  OrdenGrilla _orden = OrdenGrilla.ninguno;
 
   bool get conectado => widget.conectado;
 
@@ -136,7 +138,25 @@ class _PestanaCopiasState extends ConsumerState<PestanaCopias> {
     );
   }
 
+  /// Las copias son pocas y ya están en memoria: se ordenan aquí.
+  List<CopiaLocal> _ordenadas(List<CopiaLocal> copias) {
+    final criterio = switch (_orden.clave) {
+      'fecha' => (CopiaLocal c) => c.creadaEn,
+      'origen' => (CopiaLocal c) => c.descripcion.toLowerCase(),
+      'datos' => (CopiaLocal c) => c.conectado ? 1 : 0,
+      'usuarios' => (CopiaLocal c) => c.usuarios,
+      'materiales' => (CopiaLocal c) => c.materiales,
+      'prestamos' => (CopiaLocal c) => c.prestamos,
+      _ => null,
+    };
+    if (criterio == null) return copias;
+    final lista = [...copias]
+      ..sort((a, b) => (criterio(a) as Comparable).compareTo(criterio(b)));
+    return _orden.ascendente ? lista : lista.reversed.toList();
+  }
+
   PaginaResultado<CopiaLocal> _paginar(List<CopiaLocal> copias) {
+    copias = _ordenadas(copias);
     final totalPaginas = copias.isEmpty ? 1 : (copias.length / _tamano).ceil();
     final pagina = _pagina.clamp(1, totalPaginas);
     final desde = (pagina - 1) * _tamano;
@@ -203,32 +223,44 @@ class _PestanaCopiasState extends ConsumerState<PestanaCopias> {
                 children: [
                   Expanded(
                     child: GrillaDatos<CopiaLocal>(
+                      orden: _orden,
+                      alOrdenar: (c) => setState(() {
+                        _orden = _orden.alPulsar(c);
+                        _pagina = 1;
+                      }),
                       columnas: [
                         ColumnaGrilla(
                           titulo: 'Fecha',
-                          celda: (c) => Text(FormatoFecha.fechaHora(c.creadaEn)),
+                          clave: 'fecha',
+                          celda: (c) =>
+                              Text(FormatoFecha.fechaHora(c.creadaEn)),
                         ),
                         ColumnaGrilla(
                           titulo: 'Origen',
+                          clave: 'origen',
                           celda: (c) => Text(c.descripcion),
                         ),
                         ColumnaGrilla(
                           titulo: 'Datos de',
+                          clave: 'datos',
                           celda: (c) =>
                               Text(c.conectado ? 'Servidor' : 'Este equipo'),
                         ),
                         ColumnaGrilla(
                           titulo: 'Usuarios',
+                          clave: 'usuarios',
                           numerica: true,
                           celda: (c) => Text('${c.usuarios}'),
                         ),
                         ColumnaGrilla(
                           titulo: 'Materiales',
+                          clave: 'materiales',
                           numerica: true,
                           celda: (c) => Text('${c.materiales}'),
                         ),
                         ColumnaGrilla(
                           titulo: 'Préstamos',
+                          clave: 'prestamos',
                           numerica: true,
                           celda: (c) => Text('${c.prestamos}'),
                         ),

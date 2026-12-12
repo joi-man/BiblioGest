@@ -15,6 +15,9 @@ import 'package:frontend/features/reports/presentation/widgets/filtros_reporte.d
 /// filtros por fechas y exportación a CSV, Excel y PDF.
 ///
 /// Solo existe en la web y el escritorio; el móvil es un complemento sin reportes.
+/// Columnas que juntan varios datos y el servidor no ordena.
+const _noOrdenables = {'Materiales', 'Materiales pendientes'};
+
 class ReportesScreen extends StatefulWidget {
   const ReportesScreen({super.key});
 
@@ -153,10 +156,18 @@ class _PanelReporteState extends ConsumerState<_PanelReporte>
         Expanded(
           child: GrillaDatos<List<String>>(
             filas: pagina.items,
+            orden: _consulta.orden,
+            alOrdenar: (c) => setState(
+              () => _consulta = _consulta.conOrden(_consulta.orden.alPulsar(c)),
+            ),
             columnas: [
               for (var i = 0; i < resultado.columnas.length; i++)
                 ColumnaGrilla<List<String>>(
                   titulo: resultado.columnas[i],
+                  // El servidor ordena por el título; estas columnas juntan varios datos.
+                  clave: _noOrdenables.contains(resultado.columnas[i])
+                      ? null
+                      : resultado.columnas[i],
                   celda: (fila) => ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 360),
                     child: Text(

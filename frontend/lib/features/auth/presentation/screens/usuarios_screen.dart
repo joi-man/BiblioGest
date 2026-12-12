@@ -163,25 +163,41 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
         Expanded(
           child: GrillaDatos<Usuario>(
             filas: pagina.items,
+            orden: _consulta.orden,
+            alOrdenar: (c) => setState(
+              () => _consulta = _consulta.conOrden(_consulta.orden.alPulsar(c)),
+            ),
             columnas: [
-              ColumnaGrilla(titulo: 'Nombre', celda: _celdaNombre),
+              ColumnaGrilla(
+                titulo: 'Nombre',
+                clave: 'nombre',
+                celda: _celdaNombre,
+              ),
               ColumnaGrilla(
                 titulo: 'Documento',
+                clave: 'documento',
                 celda: (u) => Text(u.numeroDocumento),
               ),
               ColumnaGrilla(
                 titulo: 'Correo',
+                clave: 'correo',
                 celda: (u) => Text(u.correoElectronico),
               ),
               ColumnaGrilla(
                 titulo: 'Teléfono',
+                clave: 'telefono',
                 celda: (u) => Text(u.telefono ?? '—'),
               ),
               ColumnaGrilla(
                 titulo: 'Rol',
+                clave: 'rol',
                 celda: (u) => Text(rolesUsuario[u.rol] ?? u.rol),
               ),
-              ColumnaGrilla(titulo: 'Estado', celda: _celdaEstado),
+              ColumnaGrilla(
+                titulo: 'Estado',
+                clave: 'estado',
+                celda: _celdaEstado,
+              ),
             ],
             acciones: _menuDeFila,
           ),

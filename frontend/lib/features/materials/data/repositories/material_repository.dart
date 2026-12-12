@@ -6,6 +6,7 @@ import 'package:frontend/core/archivos/formato_exportacion.dart';
 import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/core/network/dio_client.dart';
 import 'package:frontend/core/network/reintento_interceptor.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 import '../models/material.dart';
 import '../models/material_etiquetas.dart';
 
@@ -55,11 +56,13 @@ class MaterialRepository {
     String? autorId,
     int pagina = 1,
     int tamano = 10,
+    OrdenGrilla orden = OrdenGrilla.ninguno,
   }) async {
     final respuesta = await _dio.get(
       '/api/materiales/buscar',
       queryParameters: {
         ..._filtros(texto, tipo, estado, categoriaId, autorId),
+        ...orden.parametros,
         'pagina': pagina,
         'tamano': tamano,
       },

@@ -10,7 +10,7 @@ from typing import List, Optional
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import reloj
@@ -27,6 +27,7 @@ from app.core.constantes_prestamo import (
     RESOLUCIONES_MULTA,
     TIPOS_MULTA,
 )
+from app.core.ordenamiento import Orden, aplicar_orden
 from app.core.paginacion import paginar
 from app.modelos.multa import Multa
 from app.modelos.usuario import Usuario
@@ -53,6 +54,17 @@ def listar(
     return list(db.execute(consulta.order_by(Multa.fecha_creacion.desc())).scalars())
 
 
+# Columnas por las que se puede ordenar la vista central de multas.
+ORDENABLES = {
+    "persona": [func.lower(Usuario.apellido), func.lower(Usuario.nombre)],
+    "documento": Usuario.numero_documento,
+    "tipo": Multa.tipo,
+    "motivo": Multa.motivo,
+    "desde": Multa.fecha_creacion,
+    "estado": [Multa.estado, Multa.bloqueado_hasta],
+}
+
+
 def buscar(
     db: Session,
     pagina: int,
@@ -60,6 +72,7 @@ def buscar(
     solo_vigentes: bool = True,
     estado: Optional[str] = None,
     texto: Optional[str] = None,
+    orden: Orden = Orden(),
 ):
     """Una pagina de multas de todas las personas, con su usuario, para la vista central.
 
@@ -86,7 +99,8 @@ def buscar(
                 Usuario.numero_documento.ilike(patron),
             )
         )
-    return paginar(db, consulta.order_by(Multa.fecha_creacion.desc(), Multa.id), pagina, tamano)
+    consulta = consulta.order_by(Multa.fecha_creacion.desc(), Multa.id)
+    return paginar(db, aplicar_orden(consulta, orden, ORDENABLES, Multa.id), pagina, tamano)
 
 
 def vigentes_del_usuario(db: Session, usuario_id, ahora: Optional[datetime] = None) -> List[Multa]:

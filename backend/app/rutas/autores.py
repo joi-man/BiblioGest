@@ -10,7 +10,8 @@ from app.esquemas.autor import AutorActualizar, AutorCrear, AutorRespuesta
 from app.esquemas.paginacion import Pagina
 from app.modelos.autor import Autor
 from app.modelos.usuario import Usuario
-from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_pagina
+from app.core.ordenamiento import Orden
+from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_pagina, parametros_orden
 from app.servicios.autores import autor_servicio
 
 router = APIRouter(prefix="/api/autores", tags=["Autores"])
@@ -47,11 +48,12 @@ def listar_autores(
 def buscar_autores(
     q: Optional[str] = Query(None, description="Parte del nombre, sin importar tildes"),
     paginacion: ParametrosPagina = Depends(parametros_pagina),
+    orden: Orden = Depends(parametros_orden),
     db: Session = Depends(obtener_db),
     usuario: Usuario = Depends(require_role(PERSONAL)),
 ):
     """Una pagina de autores con el numero de materiales de cada uno."""
-    autores, total = autor_servicio.buscar_autores(db, paginacion.pagina, paginacion.tamano, q)
+    autores, total = autor_servicio.buscar_autores(db, paginacion.pagina, paginacion.tamano, q, orden)
     return armar_pagina(_con_cantidades(db, autores), total, paginacion)
 
 

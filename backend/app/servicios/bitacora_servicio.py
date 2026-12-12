@@ -1,6 +1,7 @@
 from typing import Optional, Dict, Any
 from uuid import UUID
 from sqlalchemy.orm import Session
+from app.core.ordenamiento import aplicar_orden
 from app.modelos.bitacora import BitacoraAccion
 
 
@@ -93,6 +94,19 @@ def registrar_logout(
     )
 
 
+def ORDENABLES_BITACORA(Usuario):
+    """Columnas por las que se puede ordenar la bitacora."""
+    from sqlalchemy import func
+
+    return {
+        "fecha": BitacoraAccion.fecha_accion,
+        "persona": [func.lower(Usuario.apellido), func.lower(Usuario.nombre)],
+        "accion": BitacoraAccion.accion,
+        "sobre": BitacoraAccion.tabla_afectada,
+        "direccion": BitacoraAccion.ip_address,
+    }
+
+
 def buscar(
     db: Session,
     pagina: int,
@@ -102,6 +116,7 @@ def buscar(
     texto: Optional[str] = None,
     desde=None,
     hasta=None,
+    orden=None,
 ):
     """Una pagina de la bitacora, de lo mas reciente a lo mas antiguo.
 
@@ -134,7 +149,10 @@ def buscar(
                 Usuario.numero_documento.ilike(patron),
             )
         )
-    return paginar(db, consulta.order_by(BitacoraAccion.fecha_accion.desc(), BitacoraAccion.id), pagina, tamano)
+    consulta = consulta.order_by(BitacoraAccion.fecha_accion.desc(), BitacoraAccion.id)
+    if orden is not None:
+        consulta = aplicar_orden(consulta, orden, ORDENABLES_BITACORA(Usuario), BitacoraAccion.id)
+    return paginar(db, consulta, pagina, tamano)
 
 
 def acciones_registradas(db: Session) -> list:

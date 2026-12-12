@@ -9,11 +9,13 @@ from sqlalchemy.sql import Select
 
 from app.core.constantes_prestamo import CONDICIONES_DEVOLUCION, ESTADOS_PRESTAMO
 from app.core.database import obtener_db
+from app.core.ordenamiento import Orden
 from app.core.paginacion import total_de_paginas
 from app.esquemas.reporte import ReportePagina
 from app.modelos.usuario import Usuario
 from app.rutas.dependencias_listados import (
     ParametrosPagina,
+    parametros_orden,
     parametros_pagina,
     respuesta_de_descarga,
 )
@@ -89,12 +91,14 @@ def ver_reporte(
     tipo: str,
     filtros: FiltrosReporte = Depends(filtros_reporte),
     paginacion: ParametrosPagina = Depends(parametros_pagina),
+    orden: Orden = Depends(parametros_orden),
     db: Session = Depends(obtener_db),
     personal: Usuario = Depends(personal_requerido),
 ):
-    """Una pagina del reporte con los filtros indicados."""
+    """Una pagina del reporte con los filtros indicados y el orden pedido."""
     reporte = _reporte(tipo)
-    filas, total = consultas.una_pagina(db, reporte.consulta(filtros), paginacion.pagina, paginacion.tamano)
+    consulta = consultas.ordenar(reporte.consulta(filtros), tipo, orden)
+    filas, total = consultas.una_pagina(db, consulta, paginacion.pagina, paginacion.tamano)
     tabla = reporte.tabla(filas, filtros, total)
     return ReportePagina(
         titulo=tabla.titulo,
@@ -113,11 +117,13 @@ def exportar_reporte(
     tipo: str,
     formato: str = Query("csv", description="csv, xlsx o pdf"),
     filtros: FiltrosReporte = Depends(filtros_reporte),
+    orden: Orden = Depends(parametros_orden),
     db: Session = Depends(obtener_db),
     personal: Usuario = Depends(personal_requerido),
 ):
-    """Descarga todo el reporte que cumple el filtro (hasta el tope de filas), no solo una pagina."""
+    """Descarga todo el reporte que cumple el filtro (hasta el tope de filas), con el orden pedido."""
     reporte = _reporte(tipo)
-    filas = consultas.todas(db, reporte.consulta(filtros), MAX_FILAS_EXPORTACION)
+    consulta = consultas.ordenar(reporte.consulta(filtros), tipo, orden)
+    filas = consultas.todas(db, consulta, MAX_FILAS_EXPORTACION)
     tabla = reporte.tabla(filas, filtros, len(filas))
     return respuesta_de_descarga(exportar(tabla, formato, reporte.nombre_archivo))

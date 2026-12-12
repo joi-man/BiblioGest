@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/archivos/formato_exportacion.dart';
 import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/core/network/dio_client.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 import '../models/usuario.dart';
 
 final usuarioRepositoryProvider = Provider<UsuarioRepository>((ref) {
@@ -34,11 +35,13 @@ class UsuarioRepository {
     bool? activo,
     int pagina = 1,
     int tamano = 10,
+    OrdenGrilla orden = OrdenGrilla.ninguno,
   }) async {
     final respuesta = await _dio.get(
       '/api/usuarios/buscar',
       queryParameters: {
         ..._filtros(texto, rol, activo),
+        ...orden.parametros,
         'pagina': pagina,
         'tamano': tamano,
       },

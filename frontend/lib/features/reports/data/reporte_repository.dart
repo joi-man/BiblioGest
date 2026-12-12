@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/archivos/formato_exportacion.dart';
 import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/core/network/dio_client.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 
 /// Los reportes que ofrece el backend (`/api/reportes/{tipo}`).
 enum TipoReporte {
@@ -32,6 +33,7 @@ class ConsultaReporte {
     this.texto = '',
     this.pagina = 1,
     this.tamano = 10,
+    this.orden = OrdenGrilla.ninguno,
   });
 
   final DateTime? desde;
@@ -45,6 +47,7 @@ class ConsultaReporte {
   final String texto;
   final int pagina;
   final int tamano;
+  final OrdenGrilla orden;
 
   /// Cambia el filtro y vuelve a la primera página. Los filtros que admiten
   /// "ninguno" se pasan como función para distinguir "no cambiar" de "quitar".
@@ -62,6 +65,7 @@ class ConsultaReporte {
       condicion: condicion != null ? condicion() : this.condicion,
       texto: texto ?? this.texto,
       tamano: tamano,
+      orden: orden,
     );
   }
 
@@ -73,6 +77,7 @@ class ConsultaReporte {
     texto: texto,
     pagina: nueva,
     tamano: tamano,
+    orden: orden,
   );
 
   /// Cambia las filas por página y vuelve a la primera.
@@ -83,6 +88,18 @@ class ConsultaReporte {
     condicion: condicion,
     texto: texto,
     tamano: nuevo,
+    orden: orden,
+  );
+
+  /// Cambia el orden y vuelve a la primera página.
+  ConsultaReporte conOrden(OrdenGrilla nuevo) => ConsultaReporte(
+    desde: desde,
+    hasta: hasta,
+    estado: estado,
+    condicion: condicion,
+    texto: texto,
+    tamano: tamano,
+    orden: nuevo,
   );
 
   /// Parámetros de filtro, comunes a la consulta y a la exportación.
@@ -92,6 +109,7 @@ class ConsultaReporte {
     if (estado != null) 'estado': estado,
     if (condicion != null) 'condicion': condicion,
     if (texto.trim().isNotEmpty) 'q': texto.trim(),
+    ...orden.parametros,
   };
 
   /// `2026-10-12`: el backend recibe días, sin hora.
@@ -109,11 +127,20 @@ class ConsultaReporte {
       other.condicion == condicion &&
       other.texto == texto &&
       other.pagina == pagina &&
-      other.tamano == tamano;
+      other.tamano == tamano &&
+      other.orden == orden;
 
   @override
-  int get hashCode =>
-      Object.hash(desde, hasta, estado, condicion, texto, pagina, tamano);
+  int get hashCode => Object.hash(
+    desde,
+    hasta,
+    estado,
+    condicion,
+    texto,
+    pagina,
+    tamano,
+    orden,
+  );
 }
 
 /// Una página de un reporte: encabezados, filas de texto y datos de navegación.

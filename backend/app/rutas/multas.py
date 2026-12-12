@@ -18,7 +18,8 @@ from app.esquemas.multa import (
 from app.esquemas.paginacion import Pagina
 from app.modelos.usuario import Usuario
 from app.rutas.dependencias_prestamos import vencimientos_al_dia
-from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_pagina
+from app.core.ordenamiento import Orden
+from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_orden, parametros_pagina
 from app.servicios.prestamos import sancion_servicio
 
 router = APIRouter(
@@ -49,12 +50,13 @@ def listar_multas(
     estado: Optional[str] = Query(None, description="pendiente, cumplida o anulada (si vigentes=false)"),
     q: Optional[str] = Query(None, description="Nombre, usuario o documento"),
     paginacion: ParametrosPagina = Depends(parametros_pagina),
+    orden: Orden = Depends(parametros_orden),
     db: Session = Depends(obtener_db),
     personal: Usuario = Depends(_personal),
 ):
     """Vista central: las multas de todas las personas."""
     multas, total = sancion_servicio.buscar(
-        db, paginacion.pagina, paginacion.tamano, solo_vigentes=vigentes, estado=estado, texto=q
+        db, paginacion.pagina, paginacion.tamano, solo_vigentes=vigentes, estado=estado, texto=q, orden=orden
     )
     filas = []
     for multa in multas:

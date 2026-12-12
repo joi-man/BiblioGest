@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/core/network/dio_client.dart';
 import 'package:frontend/features/multas/data/multa.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 
 final multaRepositoryProvider = Provider<MultaRepository>(
   (ref) => MultaRepository(ref.watch(dioClientProvider).dio),
@@ -20,6 +21,7 @@ class MultaRepository {
     String? texto,
     int pagina = 1,
     int tamano = 10,
+    OrdenGrilla orden = OrdenGrilla.ninguno,
   }) async {
     final r = await _dio.get(
       '/api/multas/',
@@ -27,6 +29,7 @@ class MultaRepository {
         'vigentes': vigentes,
         if (!vigentes && estado != null) 'estado': estado,
         if (texto != null && texto.trim().isNotEmpty) 'q': texto.trim(),
+        ...orden.parametros,
         'pagina': pagina,
         'tamano': tamano,
       },

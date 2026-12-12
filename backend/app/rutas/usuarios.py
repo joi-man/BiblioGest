@@ -7,7 +7,9 @@ from app.core.dependencias import obtener_usuario_actual, require_role
 from app.esquemas.paginacion import Pagina
 from app.esquemas.usuario import UsuarioCrear, UsuarioActualizar, UsuarioRespuesta
 from app.modelos.usuario import Usuario
+from app.core.ordenamiento import Orden
 from app.rutas.dependencias_listados import (
+    parametros_orden,
     ParametrosPagina,
     armar_pagina,
     parametros_pagina,
@@ -48,12 +50,13 @@ def buscar_usuarios(
     rol: Optional[str] = Query(None, description="admin, bibliotecario o estudiante"),
     activo: Optional[bool] = Query(None, description="Filtra por usuarios activos o inactivos"),
     paginacion: ParametrosPagina = Depends(parametros_pagina),
+    orden: Orden = Depends(parametros_orden),
     db: Session = Depends(obtener_db),
     usuario: Usuario = Depends(require_role(["admin", "bibliotecario"])),
 ):
-    """Una pagina de usuarios con busqueda y filtros."""
+    """Una pagina de usuarios con busqueda, filtros y orden por columna."""
     usuarios, total = usuario_servicio.buscar_usuarios(
-        db, paginacion.pagina, paginacion.tamano, texto=q, rol=rol, activo=activo
+        db, paginacion.pagina, paginacion.tamano, texto=q, rol=rol, activo=activo, orden=orden
     )
     multados = sancion_servicio.ids_con_multa_vigente(db, [u.id for u in usuarios])
     respuestas = [UsuarioRespuesta.model_validate(u) for u in usuarios]
