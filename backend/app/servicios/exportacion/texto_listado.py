@@ -32,4 +32,4 @@ def describir_filtros(**filtros: Optional[object]) -> str:
 
 def generado_en() -> str:
     """Cuando se genero el archivo, con fecha y hora de Paraguay."""
-    return f"Generado el {a_paraguay(reloj.ahora_utc()):%d/%m/%Y %H:%M} (hora de Paraguay)"
+    return f"Generado el {a_paraguay(reloj.ahora_utc()):%d/%m/%Y %H:%M}"

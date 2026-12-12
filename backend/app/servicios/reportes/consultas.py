@@ -6,6 +6,7 @@ Las fechas llegan como dias (`date`) y se comparan en UTC, que es como se guarda
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import List, Optional, Sequence, Tuple
+from uuid import UUID
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, aliased, selectinload
@@ -32,6 +33,7 @@ class FiltrosReporte:
     estados: Sequence[str] = field(default_factory=tuple)
     condicion: Optional[str] = None
     texto: Optional[str] = None
+    material_id: Optional[UUID] = None
 
 
 def _inicio(dia: date) -> datetime:
@@ -52,6 +54,19 @@ def _en_rango(consulta: Select, columna, filtros: FiltrosReporte) -> Select:
     return consulta
 
 
+def _material(consulta: Select, filtros: FiltrosReporte) -> Select:
+    """Solo los prestamos de un material concreto (el historial de un material)."""
+    if filtros.material_id:
+        consulta = consulta.where(
+            PrestamoCabecera.id.in_(
+                select(PrestamoDetalle.prestamo_cabecera_id).where(
+                    PrestamoDetalle.material_id == filtros.material_id
+                )
+            )
+        )
+    return consulta
+
+
 def _texto(consulta: Select, filtros: FiltrosReporte) -> Select:
     if filtros.texto and filtros.texto.strip():
         consulta = consulta.where(consulta_prestamo_servicio.filtro_texto(filtros.texto))
@@ -67,7 +82,7 @@ def consulta_prestamos(filtros: FiltrosReporte) -> Select:
     if filtros.estados:
         consulta = consulta.where(PrestamoCabecera.estado.in_(filtros.estados))
     consulta = _en_rango(consulta, PrestamoCabecera.fecha_solicitud, filtros)
-    consulta = _texto(consulta, filtros)
+    consulta = _material(_texto(consulta, filtros), filtros)
     return consulta.order_by(PrestamoCabecera.fecha_solicitud.desc(), PrestamoCabecera.id)
 
 
@@ -83,7 +98,7 @@ def consulta_vencidos(filtros: FiltrosReporte) -> Select:
         PrestamoCabecera.estado == PRESTAMO_VENCIDO
     )
     consulta = _en_rango(consulta, PrestamoCabecera.fecha_devolucion_esperada, filtros)
-    consulta = _texto(consulta, filtros)
+    consulta = _material(_texto(consulta, filtros), filtros)
     return consulta.order_by(PrestamoCabecera.fecha_devolucion_esperada.asc(), PrestamoCabecera.id)
 
 
@@ -109,6 +124,8 @@ def consulta_devoluciones(filtros: FiltrosReporte) -> Select:
     )
     if filtros.condicion:
         consulta = consulta.where(Devolucion.condicion == filtros.condicion)
+    if filtros.material_id:
+        consulta = consulta.where(PrestamoDetalle.material_id == filtros.material_id)
     consulta = _en_rango(consulta, Devolucion.fecha_devolucion, filtros)
     if filtros.texto and filtros.texto.strip():
         patron = f"%{filtros.texto.strip()}%"
