@@ -19,6 +19,10 @@ from app.servicios import bitacora_servicio
 from app.servicios.autores import busqueda_material, vinculo_servicio
 from app.servicios.prestamos import material_estado_servicio
 
+# Tope del listado completo (el catalogo del estudiante, que se guarda entero para verlo sin
+# conexion). El personal recorre el inventario por paginas con `buscar_materiales`.
+LIMITE_CATALOGO = 2000
+
 # Campos que no admiten NULL en la tabla: un None enviado por el cliente se ignora.
 _CAMPOS_OBLIGATORIOS = (
     "titulo",

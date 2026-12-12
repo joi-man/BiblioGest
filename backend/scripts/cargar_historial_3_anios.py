@@ -495,6 +495,10 @@ class Generador:
                 descripcion="Retraso al devolver", bloqueado_hasta=hasta, estado="pendiente",
                 creada_por_id=personal.id,
             )
+            if hasta < self.hoy:  # como la deja el sistema al llegar a su fecha
+                m.estado = "cumplida"
+                m.resolucion = "vencio_el_plazo"
+                m.fecha_resolucion = hasta
             self._sello(m, devolucion)
             self.db.add(m)
             self.db.flush()

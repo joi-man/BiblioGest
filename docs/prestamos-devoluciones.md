@@ -123,6 +123,7 @@ La institución resuelve las multas fuera del sistema (reponer el material o su 
 
 Estados: `pendiente` (vigente si la reposición no se cumplió o la suspensión no venció), `cumplida` y `anulada` (se registró por error o se perdonó; exige un motivo).
 
+- **Suspensiones que terminan:** una suspensión que llega a su fecha deja de impedir pedir materiales en ese momento, y el sistema la pasa a «cumplida» (resolución «venció el plazo») la primera vez que alguien consulta préstamos o multas después de esa fecha, igual que los vencimientos de préstamos. Una reposición no se cierra sola: la cierra el personal.
 - **Desde la devolución:** si algún item se recibe fuera de plazo, el diálogo de devolución ofrece la casilla «Registrar multa por el retraso», con una suspensión propuesta de un día por día de retraso (editable, de 1 a 365). Se crea después de guardar la devolución y queda asociada al item más atrasado.
 - **Vista central:** el menú **Multas** lista las de todas las personas (por defecto, solo las vigentes; también cumplidas, anuladas o todas), con búsqueda por nombre, usuario o documento, paginado y las acciones de cumplir y anular.
 - El personal también las registra y resuelve por persona en **Usuarios → Más acciones → Multas**. En el listado, quien tiene una vigente muestra la marca **Multado**.
@@ -170,7 +171,8 @@ Todas las rutas requieren sesión. Las de personal exigen rol `admin` o `bibliot
 | `POST /api/solicitudes/` | Cualquier usuario | Solicita uno o varios materiales |
 | `GET /api/solicitudes/mias` | Cualquier usuario | Sus solicitudes y préstamos |
 | `POST /api/solicitudes/{id}/cancelar` | Dueño o personal | Cancela una solicitud pendiente o reserva |
-| `GET /api/prestamos/` | Personal | Lista con filtros: `estado` (repetible), `usuario_id`, `q`, `mas_antiguos_primero` |
+| `GET /api/prestamos/buscar` | Personal | Una página de préstamos, con los mismos filtros más `pagina` y `tamano` (la que usa la pantalla Préstamos) |
+| `GET /api/prestamos/` | Personal | Los primeros 200 que cumplen los filtros: `estado` (repetible), `usuario_id`, `q`, `mas_antiguos_primero` |
 | `GET /api/prestamos/{id}` | Personal | Detalle |
 | `POST /api/prestamos/directo` | Personal | Préstamo en mostrador, ya entregado |
 | `POST /api/prestamos/{id}/aprobar` | Personal | Aprueba y reserva |

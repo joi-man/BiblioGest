@@ -12,7 +12,9 @@ from app.esquemas.prestamo_cabecera import (
     PrestamoRespuesta,
     RechazoPeticion,
 )
+from app.esquemas.paginacion import Pagina
 from app.modelos.usuario import Usuario
+from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_pagina
 from app.rutas.dependencias_prestamos import personal_requerido, vencimientos_al_dia
 from app.servicios.prestamos import (
     aprobacion_servicio,
@@ -29,6 +31,29 @@ router = APIRouter(
     tags=["Prestamos"],
     dependencies=[Depends(vencimientos_al_dia)],
 )
+
+
+@router.get("/buscar", response_model=Pagina[PrestamoRespuesta])
+def buscar_prestamos(
+    estado: Optional[List[str]] = Query(None, description="Uno o mas estados a incluir"),
+    usuario_id: Optional[UUID] = Query(None, description="Solo prestamos de este usuario"),
+    q: Optional[str] = Query(None, description="Texto en nombre, documento, usuario o material"),
+    mas_antiguos_primero: bool = Query(False, description="Util para la cola de solicitudes"),
+    paginacion: ParametrosPagina = Depends(parametros_pagina),
+    db: Session = Depends(obtener_db),
+    personal: Usuario = Depends(personal_requerido),
+):
+    """Una pagina de solicitudes y prestamos, con filtros opcionales."""
+    prestamos, total = consulta_prestamo_servicio.buscar_prestamos(
+        db,
+        paginacion.pagina,
+        paginacion.tamano,
+        estados=estado,
+        usuario_id=usuario_id,
+        texto=q,
+        mas_antiguos_primero=mas_antiguos_primero,
+    )
+    return armar_pagina(prestamos, total, paginacion)
 
 
 @router.get("/", response_model=List[PrestamoRespuesta])

@@ -46,6 +46,13 @@ class Multa {
     _ => 'Otro motivo',
   };
 
+  /// Cómo se resolvió, en palabras; vacío si sigue pendiente.
+  String get resolucionTexto => switch (resolucion) {
+    null => '',
+    'vencio_el_plazo' => 'Venció el plazo',
+    final r => resolucionesMulta[r] ?? '',
+  };
+
   String get estadoTexto => switch (estado) {
     'cumplida' => 'Cumplida',
     'anulada' => 'Anulada',

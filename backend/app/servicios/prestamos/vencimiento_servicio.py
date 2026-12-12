@@ -10,7 +10,16 @@ from sqlalchemy.orm import Session
 
 from app.core import reloj
 from app.sync import captura
-from app.core.constantes_prestamo import PRESTAMO_ACTIVO, PRESTAMO_APROBADO, PRESTAMO_CANCELADO
+from app.core.constantes_prestamo import (
+    MULTA_CUMPLIDA,
+    MULTA_PENDIENTE,
+    MULTA_SUSPENSION,
+    PRESTAMO_ACTIVO,
+    PRESTAMO_APROBADO,
+    PRESTAMO_CANCELADO,
+    RESOLUCION_VENCIO_PLAZO,
+)
+from app.modelos.multa import Multa
 from app.modelos.prestamo_cabecera import PrestamoCabecera
 from app.servicios.prestamos import (
     estado_prestamo_servicio,
@@ -65,10 +74,35 @@ def _marcar_vencidos(db: Session, ahora: datetime) -> int:
     return len(prestamos)
 
 
+def _cerrar_suspensiones_vencidas(db: Session, ahora: datetime) -> int:
+    """Pasa a `cumplida` las suspensiones cuya fecha ya llego.
+
+    Una suspension que llego a su fecha ya no impide pedir materiales (eso lo
+    decide la fecha); aqui solo se le da el estado que le corresponde, con la
+    fecha en que termino, para que el historial no las muestre como pendientes.
+    """
+    consulta = select(Multa).where(
+        Multa.tipo == MULTA_SUSPENSION,
+        Multa.estado == MULTA_PENDIENTE,
+        Multa.bloqueado_hasta < ahora,
+        Multa.eliminado == False,  # noqa: E712
+    )
+    vencidas = list(db.execute(consulta).scalars().all())
+    for multa in vencidas:
+        multa.estado = MULTA_CUMPLIDA
+        multa.resolucion = RESOLUCION_VENCIO_PLAZO
+        multa.fecha_resolucion = multa.bloqueado_hasta
+    return len(vencidas)
+
+
 def actualizar_vencimientos(db: Session) -> int:
-    """Expira reservas y marca vencidos. Devuelve cuantos prestamos cambiaron."""
+    """Expira reservas, marca vencidos y cierra suspensiones. Devuelve cuantas filas cambiaron."""
     ahora = reloj.ahora_utc()
-    cambios = _expirar_reservas(db, ahora) + _marcar_vencidos(db, ahora)
+    cambios = (
+        _expirar_reservas(db, ahora)
+        + _marcar_vencidos(db, ahora)
+        + _cerrar_suspensiones_vencidas(db, ahora)
+    )
     if cambios:
         # Lo decide el reloj, no una persona: si hay conflicto al sincronizar se descarta.
         captura.marcar_como_automatico(db)

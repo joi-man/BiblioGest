@@ -248,3 +248,19 @@ def test_una_fecha_de_devolucion_en_el_pasado_se_rechaza(
     )
 
     assert respuesta.status_code == 400
+
+
+def test_los_prestamos_se_recorren_por_paginas(cliente, estudiante, bibliotecario, categoria_libros, crear_material):
+    for i in range(3):
+        libro = crear_material(categoria_libros, f"P-{i}")
+        assert solicitar(cliente, estudiante, libro).status_code == 201
+    h = encabezados(bibliotecario)
+
+    primera = cliente.get("/api/prestamos/buscar?tamano=2", headers=h).json()
+    ultima = cliente.get("/api/prestamos/buscar?tamano=2&pagina=2", headers=h).json()
+
+    assert primera["total"] == ultima["total"] == 3
+    assert len(primera["items"]) == 2 and primera["total_paginas"] == 2
+    assert {p["id"] for p in primera["items"]}.isdisjoint({p["id"] for p in ultima["items"]})
+    assert cliente.get("/api/prestamos/buscar?estado=devuelto", headers=h).json()["total"] == 0
+    assert cliente.get("/api/prestamos/buscar", headers=encabezados(estudiante)).status_code == 403

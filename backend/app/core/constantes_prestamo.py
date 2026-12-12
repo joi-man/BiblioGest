@@ -71,4 +71,7 @@ RESOLUCIONES_MULTA = (
     "otra",
 )
 
+# Como queda una suspension que llego a su fecha sin que nadie la cierre (la pone el sistema).
+RESOLUCION_VENCIO_PLAZO = "vencio_el_plazo"
+
 MAX_DIAS_SUSPENSION = 365
