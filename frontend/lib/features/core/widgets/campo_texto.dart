@@ -21,6 +21,9 @@ class CampoTexto extends StatelessWidget {
     this.validador,
   });
 
+  /// Tope de caracteres cuando el formulario no indica otro.
+  static const int maxPorDefecto = 255;
+
   final String etiqueta;
   final TextEditingController controlador;
   final bool requerido;
@@ -51,8 +54,8 @@ class CampoTexto extends StatelessWidget {
           : TextCapitalization.sentences,
       inputFormatters: [
         if (soloDigitos) FilteringTextInputFormatter.digitsOnly,
-        if (maxCaracteres != null)
-          LengthLimitingTextInputFormatter(maxCaracteres),
+        // Sin tope explícito se usa uno general: ningún campo admite texto sin límite.
+        LengthLimitingTextInputFormatter(maxCaracteres ?? maxPorDefecto),
       ],
       decoration: InputDecoration(
         labelText: requerido ? '$etiqueta *' : etiqueta,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:frontend/features/core/longitudes_campo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/utils/texto_busqueda.dart';
 import 'package:frontend/features/authors/data/models/autor.dart';
@@ -164,6 +165,7 @@ class _BuscadorAutoresState extends ConsumerState<BuscadorAutores> {
           focusNode: foco,
           onChanged: _alCambiar,
           onSubmitted: (_) => _alEnviar(),
+          inputFormatters: LongitudesCampo.hasta(200),
           decoration: InputDecoration(
             labelText: widget.etiqueta,
             hintText: widget.sugerencia,

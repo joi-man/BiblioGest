@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:frontend/features/core/longitudes_campo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/theme/colores_app.dart';
 import 'package:frontend/core/theme/tipografia_app.dart';
@@ -269,6 +271,10 @@ class _DialogoDevolverState extends ConsumerState<DialogoDevolver> {
                 child: TextFormField(
                   controller: _diasMulta,
                   keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(LongitudesCampo.dias),
+                  ],
                   decoration: const InputDecoration(
                     labelText: 'Días de suspensión *',
                     helperText: 'Propuesta: un día por día de retraso',

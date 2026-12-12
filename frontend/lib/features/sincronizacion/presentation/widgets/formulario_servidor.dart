@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/features/core/longitudes_campo.dart';
 import 'package:frontend/features/core/widgets/campo_contrasena.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/network/dio_client.dart';
@@ -102,6 +103,7 @@ class _FormularioServidorState extends ConsumerState<FormularioServidor> {
           TextFormField(
             controller: _urlController,
             keyboardType: TextInputType.url,
+            inputFormatters: LongitudesCampo.hasta(LongitudesCampo.url),
             decoration: const InputDecoration(
               labelText: 'Dirección del servidor',
               hintText: 'http://192.168.1.10:8000',
@@ -121,6 +123,7 @@ class _FormularioServidorState extends ConsumerState<FormularioServidor> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _usuarioController,
+            inputFormatters: LongitudesCampo.hasta(LongitudesCampo.usuario),
             decoration: const InputDecoration(
               labelText: 'Usuario o correo del servidor',
               helperText:

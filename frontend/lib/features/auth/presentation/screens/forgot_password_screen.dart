@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/features/core/longitudes_campo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import 'package:go_router/go_router.dart';
@@ -73,6 +74,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               textCapitalization: TextCapitalization.none,
               autocorrect: false,
               enableSuggestions: false,
+              inputFormatters: LongitudesCampo.hasta(LongitudesCampo.correo),
               decoration: const InputDecoration(
                 labelText: 'Correo electrónico',
                 prefixIcon: Icon(Icons.mail_outline),

@@ -110,6 +110,7 @@ class _FormularioAdministradorLocalState
             controlador: _correo,
             requerido: true,
             teclado: TextInputType.emailAddress,
+            maxCaracteres: 255,
           ),
           const SizedBox(height: 12),
           CampoContrasena(

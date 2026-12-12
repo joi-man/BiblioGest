@@ -22,9 +22,9 @@ class ConfigurarSoloLocal(BaseModel):
 
 
 class ConectarServidor(BaseModel):
-    servidor_url: str
-    usuario: str
-    contrasena: str
+    servidor_url: str = Field(..., min_length=1, max_length=255)
+    usuario: str = Field(..., min_length=1, max_length=255)
+    contrasena: str = Field(..., min_length=1, max_length=128)
     reemplazar_datos_locales: bool = False
 
 

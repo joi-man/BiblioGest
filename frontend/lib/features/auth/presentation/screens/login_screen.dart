@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:frontend/features/core/longitudes_campo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:frontend/app/auth_state.dart';
+import 'package:frontend/core/network/mensaje_error.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
 import 'package:frontend/features/auth/presentation/widgets/descargas_aplicaciones.dart';
 import 'package:frontend/features/auth/presentation/widgets/panel_autenticacion.dart';
@@ -42,6 +44,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  /// Solo un 401 dice que las credenciales están mal. Si el servidor no respondió
+  /// (dormido, sin red) o falló, se dice eso: no se le echa la culpa a la clave.
+  String _mensajeDeLogin(Object error) {
+    if (error is DioException) {
+      final codigo = error.response?.statusCode;
+      final datos = error.response?.data;
+      final detalle = datos is Map ? datos['detail'] : null;
+      if (const [401, 403, 429].contains(codigo)) {
+        return detalle is String ? detalle : 'Credenciales incorrectas';
+      }
+    }
+    return mensajeDeError(error);
+  }
+
   /// Valida el formulario e intenta iniciar sesión.
   Future<void> _iniciarSesion() async {
     if (!_formKey.currentState!.validate()) return;
@@ -58,18 +74,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } else if (estado.hasError) {
       // Si el servidor explica el motivo (cuenta suspendida o bloqueada, intentos que
       // quedan) se muestra; si no, mensaje general.
-      final error = estado.error;
-      final detalle = error is DioException && error.response?.data is Map
-          ? (error.response!.data as Map)['detail']
-          : null;
-      context.mostrarError(
-        detalle is String &&
-                const [401, 403, 429].contains(
-                  (error as DioException).response?.statusCode,
-                )
-            ? detalle
-            : 'Credenciales incorrectas',
-      );
+      context.mostrarError(_mensajeDeLogin(estado.error!));
     }
   }
 
@@ -91,6 +96,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               textCapitalization: TextCapitalization.none,
               autocorrect: false,
               enableSuggestions: false,
+              inputFormatters: LongitudesCampo.hasta(LongitudesCampo.usuario),
               decoration: const InputDecoration(
                 labelText: 'Correo o usuario',
                 prefixIcon: Icon(Icons.person_outline),
@@ -103,6 +109,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             TextFormField(
               controller: _contrasenaController,
               obscureText: _ocultarContrasena,
+              inputFormatters: LongitudesCampo.hasta(LongitudesCampo.contrasena),
               onFieldSubmitted: (_) => _iniciarSesion(),
               decoration: InputDecoration(
                 labelText: 'Contraseña',
