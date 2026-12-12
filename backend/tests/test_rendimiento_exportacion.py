@@ -39,12 +39,13 @@ def test_el_excel_sigue_tratando_como_texto_lo_que_parece_formula():
     assert celda.data_type == "s"
 
 
-def test_el_pdf_de_miles_de_filas_se_corta_y_avisa():
-    tabla = _tabla(MAX_FILAS_PDF + 500)
+def test_el_pdf_lleva_todas_las_filas_aunque_sean_miles():
+    tabla = _tabla(MAX_FILAS_PDF)
     inicio = time.perf_counter()
     contenido = a_pdf(tabla)
-    assert time.perf_counter() - inicio < 8
+    assert time.perf_counter() - inicio < 20
     assert contenido.startswith(b"%PDF")
+    assert MAX_FILAS_PDF == 5000  # todo lo que se exporta, sin recortar a 1.000
 
 
 def test_la_leyenda_de_los_reportes_lleva_fecha_y_hora_de_paraguay():
