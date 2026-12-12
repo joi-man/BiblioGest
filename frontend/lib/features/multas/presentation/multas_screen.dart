@@ -10,6 +10,7 @@ import 'package:frontend/features/core/widgets/valor_asincrono.dart';
 import 'package:frontend/features/multas/data/multa.dart';
 import 'package:frontend/features/multas/presentation/acciones_multa.dart';
 import 'package:frontend/features/multas/presentation/multas_provider.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 
 const _filtros = {
   'vigentes': 'Vigentes',
@@ -33,9 +34,21 @@ class _MultasScreenState extends ConsumerState<MultasScreen> {
     texto: '',
     pagina: 1,
     tamano: 10,
+    orden: OrdenGrilla.ninguno,
   );
 
   void _recargar() => ref.invalidate(multasCentralProvider);
+
+  /// Ordena por la columna pulsada y vuelve a la primera página.
+  void _ordenarPor(String columna) => setState(
+    () => _consulta = (
+      filtro: _consulta.filtro,
+      texto: _consulta.texto,
+      pagina: 1,
+      tamano: _consulta.tamano,
+      orden: _consulta.orden.alPulsar(columna),
+    ),
+  );
 
   Future<void> _tras(Future<bool> accion) async {
     if (await accion) _recargar();
@@ -77,6 +90,7 @@ class _MultasScreenState extends ConsumerState<MultasScreen> {
                         texto: t,
                         pagina: 1,
                         tamano: _consulta.tamano,
+                        orden: _consulta.orden,
                       ),
                     ),
                   ),
@@ -91,6 +105,7 @@ class _MultasScreenState extends ConsumerState<MultasScreen> {
                         texto: _consulta.texto,
                         pagina: 1,
                         tamano: _consulta.tamano,
+                        orden: _consulta.orden,
                       ),
                     ),
                   ),
@@ -115,9 +130,12 @@ class _MultasScreenState extends ConsumerState<MultasScreen> {
                     Expanded(
                       child: GrillaDatos<Multa>(
                         filas: pagina.items,
+                        orden: _consulta.orden,
+                        alOrdenar: _ordenarPor,
                         columnas: [
                           ColumnaGrilla(
                             titulo: 'Persona',
+                            clave: 'persona',
                             celda: (m) => Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,18 +150,22 @@ class _MultasScreenState extends ConsumerState<MultasScreen> {
                           ),
                           ColumnaGrilla(
                             titulo: 'Documento',
+                            clave: 'documento',
                             celda: (m) => Text(m.numeroDocumento ?? ''),
                           ),
                           ColumnaGrilla(
                             titulo: 'Tipo',
+                            clave: 'tipo',
                             celda: (m) => Text(m.tipoTexto),
                           ),
                           ColumnaGrilla(
                             titulo: 'Motivo',
+                            clave: 'motivo',
                             celda: (m) => Text(m.motivoTexto),
                           ),
                           ColumnaGrilla(
                             titulo: 'Desde',
+                            clave: 'desde',
                             celda: (m) => Text(
                               m.fechaCreacion == null
                                   ? ''
@@ -152,6 +174,7 @@ class _MultasScreenState extends ConsumerState<MultasScreen> {
                           ),
                           ColumnaGrilla(
                             titulo: 'Estado',
+                            clave: 'estado',
                             celda: (m) => Text(
                               m.tipo == 'suspension' &&
                                       m.vigente &&
@@ -191,6 +214,7 @@ class _MultasScreenState extends ConsumerState<MultasScreen> {
                           texto: _consulta.texto,
                           pagina: n,
                           tamano: _consulta.tamano,
+                          orden: _consulta.orden,
                         ),
                       ),
                       alCambiarTamano: (t) => setState(
@@ -199,6 +223,7 @@ class _MultasScreenState extends ConsumerState<MultasScreen> {
                           texto: _consulta.texto,
                           pagina: 1,
                           tamano: t,
+                          orden: _consulta.orden,
                         ),
                       ),
                     ),

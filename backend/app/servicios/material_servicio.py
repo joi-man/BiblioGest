@@ -3,16 +3,18 @@ from typing import List, Optional, Sequence, Tuple
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import exists, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.sql import Select
 
 from app.core.constantes_inventario import ESTADO_DISPONIBLE, ESTADO_FUERA_DE_SERVICIO
 from app.core.texto_busqueda import palabras
+from app.core.ordenamiento import Orden, aplicar_orden
 from app.core.paginacion import paginar
 from app.core.utilidades_modelo import aplicar_cambios
 from app.esquemas.material import MaterialActualizar, MaterialCrear
 from app.modelos.autor import MaterialAutor
+from app.modelos.categoria import Categoria
 from app.modelos.material import Material
 from app.modelos.usuario import Usuario
 from app.servicios import bitacora_servicio
@@ -38,6 +40,22 @@ _CAMPOS_OBLIGATORIOS = (
 _CAMPOS_ESPECIALES = ("autor", "autores_ids", "autores_nuevos", "estado")
 
 
+# Columnas por las que se puede ordenar la grilla del inventario.
+ORDENABLES = {
+    "titulo": func.lower(Material.titulo),
+    "codigo": func.lower(Material.codigo),
+    "tipo": Material.tipo_material,
+    "categoria": select(func.lower(Categoria.nombre))
+    .where(Categoria.id == Material.categoria_id)
+    .correlate(Material)
+    .scalar_subquery(),
+    "ubicacion": func.lower(Material.ubicacion),
+    "ejemplares": Material.cantidad_total,
+    "estado": Material.estado,
+    "creado": Material.fecha_creacion,
+}
+
+
 def _consulta_materiales(
     texto: Optional[str] = None,
     tipo: Optional[str] = None,
@@ -47,6 +65,7 @@ def _consulta_materiales(
     tipos: Optional[Sequence[str]] = None,
     ocultar_fuera_de_servicio: bool = False,
     autor_id: Optional[UUID] = None,
+    orden: Orden = Orden(),
 ) -> Select:
     """Arma la consulta de materiales no eliminados con los filtros indicados.
 
@@ -105,7 +124,8 @@ def _consulta_materiales(
             Material.es_prestable == True,  # noqa: E712
         )
 
-    return consulta.order_by(Material.fecha_creacion.desc(), Material.id)
+    consulta = consulta.order_by(Material.fecha_creacion.desc(), Material.id)
+    return aplicar_orden(consulta, orden, ORDENABLES, Material.id)
 
 
 def listar_materiales(
@@ -138,9 +158,10 @@ def buscar_materiales(
     estado: Optional[str] = None,
     categoria_id: Optional[UUID] = None,
     autor_id: Optional[UUID] = None,
+    orden: Orden = Orden(),
 ) -> Tuple[List[Material], int]:
     """Una pagina de materiales y el total que cumple el filtro."""
-    consulta = _consulta_materiales(texto, tipo, estado, categoria_id, autor_id=autor_id)
+    consulta = _consulta_materiales(texto, tipo, estado, categoria_id, autor_id=autor_id, orden=orden)
     return paginar(db, consulta, pagina, tamano)
 
 

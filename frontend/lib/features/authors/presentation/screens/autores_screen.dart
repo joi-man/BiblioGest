@@ -141,10 +141,19 @@ class _AutoresScreenState extends ConsumerState<AutoresScreen> {
         Expanded(
           child: GrillaDatos<Autor>(
             filas: pagina.items,
+            orden: _consulta.orden,
+            alOrdenar: (c) => setState(
+              () => _consulta = _consulta.conOrden(_consulta.orden.alPulsar(c)),
+            ),
             columnas: [
-              ColumnaGrilla(titulo: 'Nombre', celda: _celdaNombre),
+              ColumnaGrilla(
+                titulo: 'Nombre',
+                clave: 'nombre',
+                celda: _celdaNombre,
+              ),
               ColumnaGrilla(
                 titulo: 'Materiales',
+                clave: 'materiales',
                 numerica: true,
                 celda: (a) => Text('${a.cantidadMateriales}'),
               ),

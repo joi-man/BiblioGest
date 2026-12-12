@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
+from app.core.ordenamiento import Orden, aplicar_orden
 from app.core.paginacion import paginar
 from app.core.texto_busqueda import normalizar, palabras
 from app.esquemas.autor import AutorActualizar, AutorCrear
@@ -18,11 +19,25 @@ from app.servicios import bitacora_servicio
 from app.servicios.autores import busqueda_material
 
 
-def _consulta(texto: Optional[str] = None) -> Select:
+def _cantidad_de_materiales():
+    return (
+        select(func.count())
+        .where(MaterialAutor.autor_id == Autor.id, MaterialAutor.eliminado == False)  # noqa: E712
+        .correlate(Autor)
+        .scalar_subquery()
+    )
+
+
+# Columnas por las que se puede ordenar la grilla de autores.
+ORDENABLES = {"nombre": Autor.nombre_normalizado, "materiales": _cantidad_de_materiales()}
+
+
+def _consulta(texto: Optional[str] = None, orden: Orden = Orden()) -> Select:
     consulta = select(Autor).where(Autor.eliminado == False)  # noqa: E712
     for palabra in palabras(texto):
         consulta = consulta.where(Autor.nombre_normalizado.like(f"%{palabra}%"))
-    return consulta.order_by(Autor.nombre_normalizado, Autor.id)
+    consulta = consulta.order_by(Autor.nombre_normalizado, Autor.id)
+    return aplicar_orden(consulta, orden, ORDENABLES, Autor.id)
 
 
 def listar_autores(db: Session, texto: Optional[str] = None, limite: Optional[int] = None) -> List[Autor]:
@@ -32,8 +47,10 @@ def listar_autores(db: Session, texto: Optional[str] = None, limite: Optional[in
     return list(db.execute(consulta).scalars().all())
 
 
-def buscar_autores(db: Session, pagina: int, tamano: int, texto: Optional[str] = None) -> Tuple[List[Autor], int]:
-    return paginar(db, _consulta(texto), pagina, tamano)
+def buscar_autores(
+    db: Session, pagina: int, tamano: int, texto: Optional[str] = None, orden: Orden = Orden()
+) -> Tuple[List[Autor], int]:
+    return paginar(db, _consulta(texto, orden), pagina, tamano)
 
 
 def obtener_autor(db: Session, autor_id: UUID) -> Optional[Autor]:

@@ -9,6 +9,7 @@ import 'package:frontend/features/core/widgets/encabezado_pagina.dart';
 import 'package:frontend/features/core/widgets/estado_vacio.dart';
 import 'package:frontend/features/core/widgets/grilla_datos.dart';
 import 'package:frontend/features/core/widgets/valor_asincrono.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 
 /// Bitácora de auditoría: quién hizo qué y cuándo. Solo para el administrador.
 class BitacoraScreen extends ConsumerStatefulWidget {
@@ -26,6 +27,7 @@ class _BitacoraScreenState extends ConsumerState<BitacoraScreen> {
     hasta: null,
     pagina: 1,
     tamano: 10,
+    orden: OrdenGrilla.ninguno,
   );
 
   void _recargar() {
@@ -52,9 +54,23 @@ class _BitacoraScreenState extends ConsumerState<BitacoraScreen> {
         // Cambiar un filtro vuelve a la primera página.
         pagina: pagina ?? 1,
         tamano: tamano ?? _consulta.tamano,
+        orden: _consulta.orden,
       ),
     );
   }
+
+  /// Ordena por la columna pulsada y vuelve a la primera página.
+  void _ordenarPor(String columna) => setState(
+    () => _consulta = (
+      accion: _consulta.accion,
+      texto: _consulta.texto,
+      desde: _consulta.desde,
+      hasta: _consulta.hasta,
+      pagina: 1,
+      tamano: _consulta.tamano,
+      orden: _consulta.orden.alPulsar(columna),
+    ),
+  );
 
   Future<void> _elegirRango() async {
     final ahora = DateTime.now();
@@ -160,13 +176,17 @@ class _BitacoraScreenState extends ConsumerState<BitacoraScreen> {
                     Expanded(
                       child: GrillaDatos<RegistroBitacora>(
                         filas: pagina.items,
+                        orden: _consulta.orden,
+                        alOrdenar: _ordenarPor,
                         columnas: [
                           ColumnaGrilla(
                             titulo: 'Fecha',
+                            clave: 'fecha',
                             celda: (r) => Text(FormatoFecha.fechaHora(r.fecha)),
                           ),
                           ColumnaGrilla(
                             titulo: 'Persona',
+                            clave: 'persona',
                             celda: (r) => r.persona.isEmpty
                                 ? const Text('—')
                                 : Column(
@@ -186,10 +206,12 @@ class _BitacoraScreenState extends ConsumerState<BitacoraScreen> {
                           ),
                           ColumnaGrilla(
                             titulo: 'Acción',
+                            clave: 'accion',
                             celda: (r) => Text(r.accionTexto),
                           ),
                           ColumnaGrilla(
                             titulo: 'Sobre',
+                            clave: 'sobre',
                             celda: (r) => Text(r.tabla ?? ''),
                           ),
                           ColumnaGrilla(
@@ -205,6 +227,7 @@ class _BitacoraScreenState extends ConsumerState<BitacoraScreen> {
                           ),
                           ColumnaGrilla(
                             titulo: 'Dirección',
+                            clave: 'direccion',
                             celda: (r) => Text(r.ip ?? ''),
                           ),
                         ],
@@ -220,6 +243,7 @@ class _BitacoraScreenState extends ConsumerState<BitacoraScreen> {
                           hasta: _consulta.hasta,
                           pagina: n,
                           tamano: _consulta.tamano,
+                          orden: _consulta.orden,
                         ),
                       ),
                       alCambiarTamano: (t) => _cambiar(tamano: t),

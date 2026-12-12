@@ -163,10 +163,19 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
         Expanded(
           child: GrillaDatos<MaterialBiblioteca>(
             filas: pagina.items,
+            orden: _consulta.orden,
+            alOrdenar: (c) => setState(
+              () => _consulta = _consulta.conOrden(_consulta.orden.alPulsar(c)),
+            ),
             columnas: [
-              ColumnaGrilla(titulo: 'Material', celda: _celdaMaterial),
+              ColumnaGrilla(
+                titulo: 'Material',
+                clave: 'titulo',
+                celda: _celdaMaterial,
+              ),
               ColumnaGrilla(
                 titulo: 'Código',
+                clave: 'codigo',
                 celda: (m) => Text(
                   m.codigo,
                   style: TipografiaApp.codigo(
@@ -177,18 +186,22 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
               ),
               ColumnaGrilla(
                 titulo: 'Tipo',
+                clave: 'tipo',
                 celda: (m) => Text(m.tipoMaterial.etiqueta),
               ),
               ColumnaGrilla(
                 titulo: 'Categoría',
+                clave: 'categoria',
                 celda: (m) => Text(nombresCategoria[m.categoriaId] ?? '—'),
               ),
               ColumnaGrilla(
                 titulo: 'Ubicación',
+                clave: 'ubicacion',
                 celda: (m) => Text(m.ubicacion ?? '—'),
               ),
               ColumnaGrilla(
                 titulo: 'Ejemplares',
+                clave: 'ejemplares',
                 celda: (m) => Tooltip(
                   message:
                       '${m.ejemplaresLibres} libres, ${m.cantidadReservada} reservados, '
@@ -197,7 +210,11 @@ class _MaterialsScreenState extends ConsumerState<MaterialsScreen> {
                   child: Text(m.ejemplaresCorto),
                 ),
               ),
-              ColumnaGrilla(titulo: 'Estado', celda: _celdaEstado),
+              ColumnaGrilla(
+                titulo: 'Estado',
+                clave: 'estado',
+                celda: _celdaEstado,
+              ),
             ],
             acciones: _menuDeFila,
           ),

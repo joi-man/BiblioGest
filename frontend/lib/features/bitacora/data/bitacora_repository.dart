@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/core/network/dio_client.dart';
 import 'package:frontend/features/bitacora/data/registro_bitacora.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 
 final bitacoraRepositoryProvider = Provider<BitacoraRepository>(
   (ref) => BitacoraRepository(ref.watch(dioClientProvider).dio),
@@ -24,6 +25,7 @@ class BitacoraRepository {
     DateTime? hasta,
     int pagina = 1,
     int tamano = 10,
+    OrdenGrilla orden = OrdenGrilla.ninguno,
   }) async {
     final r = await _dio.get(
       '/api/bitacora/',
@@ -32,6 +34,7 @@ class BitacoraRepository {
         if (texto != null && texto.trim().isNotEmpty) 'q': texto.trim(),
         if (desde != null) 'desde': _dia(desde),
         if (hasta != null) 'hasta': _dia(hasta),
+        ...orden.parametros,
         'pagina': pagina,
         'tamano': tamano,
       },

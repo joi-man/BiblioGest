@@ -11,7 +11,9 @@ from app.core.dependencias import obtener_usuario_actual, require_role
 from app.esquemas.material import MaterialActualizar, MaterialCrear, MaterialRespuesta
 from app.esquemas.paginacion import Pagina
 from app.modelos.categoria import Categoria
+from app.core.ordenamiento import Orden
 from app.rutas.dependencias_listados import (
+    parametros_orden,
     ParametrosPagina,
     armar_pagina,
     parametros_pagina,
@@ -62,10 +64,11 @@ def buscar_materiales(
     categoria_id: Optional[UUID] = Query(None),
     autor_id: Optional[UUID] = Query(None, description="Solo materiales de este autor"),
     paginacion: ParametrosPagina = Depends(parametros_pagina),
+    orden: Orden = Depends(parametros_orden),
     db: Session = Depends(obtener_db),
     usuario: Usuario = Depends(require_role(["admin", "bibliotecario"])),
 ):
-    """Una pagina del inventario con busqueda y filtros."""
+    """Una pagina del inventario con busqueda, filtros y orden por columna."""
     materiales, total = material_servicio.buscar_materiales(
         db,
         paginacion.pagina,
@@ -75,6 +78,7 @@ def buscar_materiales(
         estado=estado,
         categoria_id=categoria_id,
         autor_id=autor_id,
+        orden=orden,
     )
     return armar_pagina(
         [MaterialRespuesta.model_validate(m) for m in materiales], total, paginacion

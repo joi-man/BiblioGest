@@ -4,6 +4,7 @@ import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/features/auth/data/models/usuario.dart';
 import 'package:frontend/features/auth/data/repositories/usuario_repository.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 
 /// Lo que se le pide a la grilla de usuarios: filtros y página.
 ///
@@ -17,6 +18,7 @@ class ConsultaUsuarios {
     this.activo,
     this.pagina = 1,
     this.tamano = 10,
+    this.orden = OrdenGrilla.ninguno,
   });
 
   final String texto;
@@ -24,6 +26,7 @@ class ConsultaUsuarios {
   final bool? activo;
   final int pagina;
   final int tamano;
+  final OrdenGrilla orden;
 
   /// Cambia el filtro y vuelve a la primera página, porque la página anterior
   /// puede no existir con el nuevo filtro.
@@ -37,6 +40,7 @@ class ConsultaUsuarios {
       rol: rol != null ? rol() : this.rol,
       activo: activo != null ? activo() : this.activo,
       tamano: tamano,
+      orden: orden,
     );
   }
 
@@ -46,11 +50,26 @@ class ConsultaUsuarios {
     activo: activo,
     pagina: nueva,
     tamano: tamano,
+    orden: orden,
   );
 
   /// Cambia las filas por página y vuelve a la primera.
-  ConsultaUsuarios conTamano(int nuevo) =>
-      ConsultaUsuarios(texto: texto, rol: rol, activo: activo, tamano: nuevo);
+  ConsultaUsuarios conTamano(int nuevo) => ConsultaUsuarios(
+    texto: texto,
+    rol: rol,
+    activo: activo,
+    tamano: nuevo,
+    orden: orden,
+  );
+
+  /// Cambia el orden y vuelve a la primera página.
+  ConsultaUsuarios conOrden(OrdenGrilla nuevo) => ConsultaUsuarios(
+    texto: texto,
+    rol: rol,
+    activo: activo,
+    tamano: tamano,
+    orden: nuevo,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -59,10 +78,11 @@ class ConsultaUsuarios {
       other.rol == rol &&
       other.activo == activo &&
       other.pagina == pagina &&
-      other.tamano == tamano;
+      other.tamano == tamano &&
+      other.orden == orden;
 
   @override
-  int get hashCode => Object.hash(texto, rol, activo, pagina, tamano);
+  int get hashCode => Object.hash(texto, rol, activo, pagina, tamano, orden);
 }
 
 /// Una página de usuarios según la [ConsultaUsuarios]. Se recarga al cambiar la sesión.
@@ -88,5 +108,6 @@ final usuariosPaginadosProvider =
             activo: consulta.activo,
             pagina: consulta.pagina,
             tamano: consulta.tamano,
+            orden: consulta.orden,
           );
     });

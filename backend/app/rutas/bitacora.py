@@ -9,7 +9,8 @@ from app.core.dependencias import require_role
 from app.esquemas.bitacora import BitacoraRespuesta
 from app.esquemas.paginacion import Pagina
 from app.modelos.usuario import Usuario
-from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_pagina
+from app.core.ordenamiento import Orden
+from app.rutas.dependencias_listados import ParametrosPagina, armar_pagina, parametros_orden, parametros_pagina
 from app.servicios import bitacora_servicio
 
 router = APIRouter(prefix="/api/bitacora", tags=["Bitacora"])
@@ -26,6 +27,7 @@ def listar_bitacora(
     desde: Optional[date] = Query(None, description="Desde este dia (AAAA-MM-DD), incluido"),
     hasta: Optional[date] = Query(None, description="Hasta este dia (AAAA-MM-DD), incluido"),
     paginacion: ParametrosPagina = Depends(parametros_pagina),
+    orden: Orden = Depends(parametros_orden),
     db: Session = Depends(obtener_db),
     _admin_actual: Usuario = Depends(_admin),
 ):
@@ -36,7 +38,7 @@ def listar_bitacora(
         )
     filas, total = bitacora_servicio.buscar(
         db, paginacion.pagina, paginacion.tamano,
-        accion=accion, tabla=tabla, texto=q, desde=desde, hasta=hasta,
+        accion=accion, tabla=tabla, texto=q, desde=desde, hasta=hasta, orden=orden,
     )
     items = []
     for fila in filas:

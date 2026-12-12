@@ -4,6 +4,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_, select
 from sqlalchemy.sql import Select
+from app.core.ordenamiento import Orden, aplicar_orden
 from app.core.paginacion import paginar
 from fastapi import HTTPException, status
 from app.modelos.usuario import Usuario
@@ -11,10 +12,23 @@ from app.core.seguridad import hashear_contrasena
 from app.servicios import bitacora_servicio
 
 
+# Columnas por las que se puede ordenar la grilla de usuarios.
+ORDENABLES = {
+    "nombre": [func.lower(Usuario.apellido), func.lower(Usuario.nombre)],
+    "documento": Usuario.numero_documento,
+    "correo": func.lower(Usuario.correo_electronico),
+    "telefono": Usuario.telefono,
+    "rol": Usuario.rol,
+    "estado": Usuario.activo,
+    "creado": Usuario.fecha_creacion,
+}
+
+
 def _consulta_usuarios(
     texto: Optional[str] = None,
     rol: Optional[str] = None,
     activo: Optional[bool] = None,
+    orden: Orden = Orden(),
 ) -> Select:
     """Arma la consulta de usuarios no eliminados con los filtros indicados.
 
@@ -39,7 +53,8 @@ def _consulta_usuarios(
     if activo is not None:
         consulta = consulta.where(Usuario.activo == activo)
 
-    return consulta.order_by(Usuario.fecha_creacion.desc(), Usuario.id)
+    consulta = consulta.order_by(Usuario.fecha_creacion.desc(), Usuario.id)
+    return aplicar_orden(consulta, orden, ORDENABLES, Usuario.id)
 
 
 def listar_usuarios(
@@ -63,9 +78,10 @@ def buscar_usuarios(
     texto: Optional[str] = None,
     rol: Optional[str] = None,
     activo: Optional[bool] = None,
+    orden: Orden = Orden(),
 ) -> Tuple[List[Usuario], int]:
     """Una pagina de usuarios y el total que cumple el filtro."""
-    return paginar(db, _consulta_usuarios(texto, rol, activo), pagina, tamano)
+    return paginar(db, _consulta_usuarios(texto, rol, activo, orden), pagina, tamano)
 
 
 def obtener_usuario_por_id(db: Session, usuario_id: UUID) -> Optional[Usuario]:

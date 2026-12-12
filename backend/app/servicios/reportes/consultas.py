@@ -7,12 +7,13 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import List, Optional, Sequence, Tuple
 
-from sqlalchemy import or_, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session, aliased, selectinload
 from sqlalchemy.sql import Select
 
 from app.core.constantes_prestamo import PRESTAMO_VENCIDO
 from app.core.hora_paraguay import inicio_de_dia_utc
+from app.core.ordenamiento import Inversa, Orden, aplicar_orden
 from app.core.paginacion import paginar
 from app.modelos.devolucion import Devolucion
 from app.modelos.material import Material
@@ -122,6 +123,61 @@ def consulta_devoluciones(filtros: FiltrosReporte) -> Select:
             )
         )
     return consulta.order_by(Devolucion.fecha_devolucion.desc(), Devolucion.id)
+
+
+def _del_usuario(columna):
+    """Dato de la persona del prestamo, sin unir tablas (no duplica filas)."""
+    return (
+        select(columna).where(Usuario.id == PrestamoCabecera.usuario_id).correlate(PrestamoCabecera).scalar_subquery()
+    )
+
+
+_PERSONA_DEL_PRESTAMO = [_del_usuario(func.lower(Usuario.apellido)), _del_usuario(func.lower(Usuario.nombre))]
+_RECIBIO = aliased(Usuario)
+
+# Columnas (por su titulo en pantalla) por las que se puede ordenar cada reporte.
+ORDENABLES = {
+    "prestamos": {
+        "Solicitud": PrestamoCabecera.fecha_solicitud,
+        "Persona": _PERSONA_DEL_PRESTAMO,
+        "Documento": _del_usuario(Usuario.numero_documento),
+        "Estado": PrestamoCabecera.estado,
+        "Entrega": PrestamoCabecera.fecha_prestamo,
+        "Límite de devolución": PrestamoCabecera.fecha_devolucion_esperada,
+        "Devolución": PrestamoCabecera.fecha_devolucion_real,
+    },
+    "vencidos": {
+        "Persona": _PERSONA_DEL_PRESTAMO,
+        "Documento": _del_usuario(Usuario.numero_documento),
+        "Correo": _del_usuario(func.lower(Usuario.correo_electronico)),
+        "Teléfono": _del_usuario(Usuario.telefono),
+        "Fecha límite": PrestamoCabecera.fecha_devolucion_esperada,
+        # Mas dias de atraso = fecha limite mas antigua.
+        "Días de atraso": Inversa(PrestamoCabecera.fecha_devolucion_esperada),
+    },
+    "devoluciones": {
+        "Fecha": Devolucion.fecha_devolucion,
+        "Persona": [func.lower(Usuario.apellido), func.lower(Usuario.nombre)],
+        "Documento": Usuario.numero_documento,
+        "Material": func.lower(Material.titulo),
+        "Código": func.lower(Material.codigo),
+        "Condición": Devolucion.condicion,
+        "Días de retraso": Devolucion.dias_retraso,
+        "Multa": Devolucion.multa_monto,
+        "Recibió": [
+            select(func.lower(_RECIBIO.apellido))
+            .where(_RECIBIO.id == Devolucion.recibido_por_id)
+            .correlate(Devolucion)
+            .scalar_subquery(),
+        ],
+    },
+}
+_DESEMPATE = {"prestamos": PrestamoCabecera.id, "vencidos": PrestamoCabecera.id, "devoluciones": Devolucion.id}
+
+
+def ordenar(consulta: Select, tipo: str, orden: Orden) -> Select:
+    """Ordena el reporte `tipo` por la columna elegida (si hay una)."""
+    return aplicar_orden(consulta, orden, ORDENABLES[tipo], _DESEMPATE[tipo])
 
 
 def una_pagina(db: Session, consulta: Select, pagina: int, tamano: int) -> Tuple[List, int]:

@@ -3,6 +3,7 @@ import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
 import 'package:frontend/features/bitacora/data/bitacora_repository.dart';
 import 'package:frontend/features/bitacora/data/registro_bitacora.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 
 /// Lo que se le pide a la bitácora (igualdad por valor).
 typedef ConsultaBitacora = ({
@@ -12,6 +13,7 @@ typedef ConsultaBitacora = ({
   DateTime? hasta,
   int pagina,
   int tamano,
+  OrdenGrilla orden,
 });
 
 final bitacoraProvider = FutureProvider.autoDispose
@@ -26,6 +28,7 @@ final bitacoraProvider = FutureProvider.autoDispose
             hasta: c.hasta,
             pagina: c.pagina,
             tamano: c.tamano,
+            orden: c.orden,
           );
     });
 

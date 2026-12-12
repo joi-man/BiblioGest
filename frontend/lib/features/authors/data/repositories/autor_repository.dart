@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/core/network/dio_client.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 import '../models/autor.dart';
 
 final autorRepositoryProvider = Provider<AutorRepository>((ref) {
@@ -34,11 +35,13 @@ class AutorRepository {
     String texto = '',
     int pagina = 1,
     int tamano = 10,
+    OrdenGrilla orden = OrdenGrilla.ninguno,
   }) async {
     final respuesta = await _dio.get(
       '/api/autores/buscar',
       queryParameters: {
         if (texto.trim().isNotEmpty) 'q': texto.trim(),
+        ...orden.parametros,
         'pagina': pagina,
         'tamano': tamano,
       },

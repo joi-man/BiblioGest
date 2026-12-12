@@ -3,6 +3,7 @@ import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
 import 'package:frontend/features/multas/data/multa.dart';
 import 'package:frontend/features/multas/data/multa_repository.dart';
+import 'package:frontend/features/core/orden_grilla.dart';
 
 /// Multas de una persona (las ve el personal).
 final multasDelUsuarioProvider = FutureProvider.autoDispose
@@ -12,7 +13,9 @@ final multasDelUsuarioProvider = FutureProvider.autoDispose
     );
 
 /// Las multas de quien tiene la sesión iniciada.
-final misMultasProvider = FutureProvider.autoDispose<ResumenMultas>((ref) async {
+final misMultasProvider = FutureProvider.autoDispose<ResumenMultas>((
+  ref,
+) async {
   if (ref.watch(tokenSesionProvider) == null) {
     return const ResumenMultas(multas: []);
   }
@@ -25,6 +28,7 @@ typedef ConsultaMultas = ({
   String texto,
   int pagina,
   int tamano,
+  OrdenGrilla orden,
 });
 
 /// Una página de la vista central de multas.
@@ -44,5 +48,6 @@ final multasCentralProvider = FutureProvider.autoDispose
             texto: consulta.texto,
             pagina: consulta.pagina,
             tamano: consulta.tamano,
+            orden: consulta.orden,
           );
     });

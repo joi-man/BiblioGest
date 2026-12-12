@@ -1,8 +1,10 @@
 """Dependencias y utilidades comunes de las rutas de listados."""
 from dataclasses import dataclass
+from typing import Optional
 
 from fastapi import Query, Response
 
+from app.core.ordenamiento import Orden
 from app.esquemas.paginacion import (
     TAMANO_MAXIMO_PAGINA,
     TAMANO_PAGINA_DEFECTO,
@@ -30,6 +32,13 @@ def parametros_pagina(
     ),
 ) -> ParametrosPagina:
     return ParametrosPagina(pagina=pagina, tamano=tamano)
+
+
+def parametros_orden(
+    orden: Optional[str] = Query(None, description="Columna por la que ordenar (cada listado ofrece las suyas)"),
+    direccion: str = Query("asc", pattern="^(asc|desc)$", description="asc (ascendente) o desc (descendente)"),
+) -> Orden:
+    return Orden(columna=orden or None, ascendente=direccion == "asc")
 
 
 def armar_pagina(items: list, total: int, parametros: ParametrosPagina) -> Pagina:
