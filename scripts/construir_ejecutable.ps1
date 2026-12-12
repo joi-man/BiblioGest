@@ -92,7 +92,7 @@ try {
         --distpath "$salida\dist" --workpath "$salida\work" --specpath "$salida\spec" `
         --paths . --collect-submodules uvicorn --collect-submodules passlib.handlers `
         --hidden-import main --hidden-import email_validator --hidden-import sqlalchemy.dialects.sqlite `
-        --collect-data reportlab --add-data "app/recursos;app/recursos" `
+        --collect-data reportlab --add-data "$backend\app\recursos;app/recursos" `
         --exclude-module psycopg --exclude-module psycopg_binary --exclude-module alembic `
         --exclude-module pytest --exclude-module tkinter `
         local_main.py
