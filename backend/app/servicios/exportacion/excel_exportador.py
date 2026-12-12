@@ -60,9 +60,9 @@ _SANGRIA_TITULO = 20  # en anchos de caracter: deja libres los dos escudos
 
 
 def _poner_escudos(hoja) -> None:
-    """Los dos escudos, uno junto al otro, en la esquina superior izquierda."""
+    """Los dos escudos (universidad y facultad), uno junto al otro, en la esquina superior izquierda."""
     desplazamiento = 4
-    for ruta in (logo_fcea(), logo_unc()):
+    for ruta in (logo_unc(), logo_fcea()):
         if ruta is None:
             continue
         imagen = ImagenExcel(str(ruta))

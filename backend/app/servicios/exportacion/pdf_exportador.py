@@ -63,11 +63,11 @@ def a_pdf(tabla: TablaExportable) -> bytes:
 
 
 def _encabezado(tabla: TablaExportable, estilos, ancho: float):
-    """Titulo centrado con el escudo de la facultad a la izquierda y el de la universidad a la derecha."""
+    """Titulo centrado con el escudo de la universidad a la izquierda y el de la facultad a la derecha."""
     titulo = Paragraph(escape(tabla.titulo), estilos["Title"])
     alto = 1.8 * cm
     escudos = []
-    for ruta in (logo_fcea(), logo_unc()):
+    for ruta in (logo_unc(), logo_fcea()):
         escudos.append(Image(str(ruta), width=alto, height=alto, kind="proportional") if ruta else "")
     if not any(escudos):
         return titulo
