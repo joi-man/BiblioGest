@@ -2,9 +2,14 @@
 from io import BytesIO
 
 from openpyxl import Workbook
+from openpyxl.drawing.image import Image as ImagenExcel
+from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
+from openpyxl.drawing.xdr import XDRPositiveSize2D
+from openpyxl.utils.units import pixels_to_EMU
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from app.servicios.exportacion.logos import logo_fcea, logo_unc
 from app.servicios.exportacion.tabla_exportable import TablaExportable
 
 _COLOR_ENCABEZADO = "3B2F2A"
@@ -20,6 +25,11 @@ def a_excel(tabla: TablaExportable) -> bytes:
 
     hoja.append([tabla.titulo])
     hoja["A1"].font = Font(bold=True, size=14)
+    # La primera fila es alta: a la izquierda van los escudos de la facultad y la
+    # universidad y el titulo se corre a su derecha. Asi la tabla no cambia de lugar.
+    hoja.row_dimensions[1].height = _ALTO_ESCUDOS_PX * 0.75
+    hoja["A1"].alignment = Alignment(vertical="center", indent=_SANGRIA_TITULO)
+    _poner_escudos(hoja)
     hoja.append([tabla.descripcion])
     hoja.append([])  # fila en blanco antes de la tabla
 
@@ -40,6 +50,26 @@ def a_excel(tabla: TablaExportable) -> bytes:
     salida = BytesIO()
     libro.save(salida)
     return salida.getvalue()
+
+
+_ALTO_ESCUDOS_PX = 64
+_SANGRIA_TITULO = 20  # en anchos de caracter: deja libres los dos escudos
+
+
+def _poner_escudos(hoja) -> None:
+    """Los dos escudos, uno junto al otro, en la esquina superior izquierda."""
+    desplazamiento = 4
+    for ruta in (logo_fcea(), logo_unc()):
+        if ruta is None:
+            continue
+        imagen = ImagenExcel(str(ruta))
+        proporcion = imagen.width / imagen.height
+        ancho = int(_ALTO_ESCUDOS_PX * proporcion)
+        marca = AnchorMarker(col=0, row=0, colOff=pixels_to_EMU(desplazamiento), rowOff=pixels_to_EMU(2))
+        tamano = XDRPositiveSize2D(pixels_to_EMU(ancho), pixels_to_EMU(_ALTO_ESCUDOS_PX - 4))
+        imagen.anchor = OneCellAnchor(_from=marca, ext=tamano)
+        hoja.add_image(imagen)
+        desplazamiento += ancho + 8
 
 
 def _forzar_texto(celdas) -> None:

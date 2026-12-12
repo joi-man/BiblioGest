@@ -6,8 +6,9 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from app.servicios.exportacion.logos import logo_fcea, logo_unc
 from app.servicios.exportacion.tabla_exportable import TablaExportable
 
 _COLOR_ENCABEZADO = colors.HexColor("#3B2F2A")
@@ -33,7 +34,7 @@ def a_pdf(tabla: TablaExportable) -> bytes:
         "encabezado", parent=estilo_celda, textColor=colors.white, fontName="Helvetica-Bold"
     )
 
-    elementos = [Paragraph(escape(tabla.titulo), estilos["Title"])]
+    elementos = [_encabezado(tabla, estilos, documento.width)]
     if tabla.descripcion:
         elementos.append(Paragraph(escape(tabla.descripcion), estilos["Normal"]))
     elementos.append(Spacer(1, 0.4 * cm))
@@ -49,6 +50,31 @@ def a_pdf(tabla: TablaExportable) -> bytes:
 
     documento.build(elementos, onFirstPage=_numerar_pagina, onLaterPages=_numerar_pagina)
     return salida.getvalue()
+
+
+def _encabezado(tabla: TablaExportable, estilos, ancho: float):
+    """Titulo centrado con el escudo de la facultad a la izquierda y el de la universidad a la derecha."""
+    titulo = Paragraph(escape(tabla.titulo), estilos["Title"])
+    alto = 1.8 * cm
+    escudos = []
+    for ruta in (logo_fcea(), logo_unc()):
+        escudos.append(Image(str(ruta), width=alto, height=alto, kind="proportional") if ruta else "")
+    if not any(escudos):
+        return titulo
+    lado = 2.4 * cm
+    cabecera = Table([[escudos[0], titulo, escudos[1]]], colWidths=[lado, ancho - 2 * lado, lado])
+    cabecera.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("ALIGN", (0, 0), (0, 0), "LEFT"),
+                ("ALIGN", (2, 0), (2, 0), "RIGHT"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
+    return cabecera
 
 
 def _estilo_tabla(cantidad_filas: int) -> TableStyle:
