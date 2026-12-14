@@ -148,6 +148,14 @@ class ControladoresMaterial {
 
   int? _entero(TextEditingController c) => int.tryParse(c.text.trim());
 
-  double? _decimal(TextEditingController c) =>
-      double.tryParse(c.text.trim().replaceAll(',', '.'));
+  double? _decimal(TextEditingController c) => leerValor(c.text);
+
+  /// Lee un importe: el punto de millares ("150.000") no es un decimal.
+  static double? leerValor(String texto) {
+    var limpio = texto.trim();
+    if (RegExp(r'^\d{1,3}(\.\d{3})+(,\d+)?$').hasMatch(limpio)) {
+      limpio = limpio.replaceAll('.', '');
+    }
+    return double.tryParse(limpio.replaceAll(',', '.'));
+  }
 }

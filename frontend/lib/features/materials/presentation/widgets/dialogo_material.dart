@@ -288,6 +288,11 @@ class _DialogoMaterialState extends ConsumerState<DialogoMaterial> {
           teclado: const TextInputType.numberWithOptions(decimal: true),
           maxCaracteres: 10,
           ayuda: 'Se usa si el material se pierde',
+          validador: (v) => v != null &&
+                  v.trim().isNotEmpty &&
+                  (ControladoresMaterial.leerValor(v) ?? -1) < 0
+              ? 'Escribe un número, por ejemplo 150000'
+              : null,
         ),
       ]),
       SwitchListTile(

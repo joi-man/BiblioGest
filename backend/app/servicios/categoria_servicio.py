@@ -35,6 +35,15 @@ def obtener_categoria_por_nombre(db: Session, nombre: str) -> Optional[Categoria
     return db.execute(stmt).scalar_one_or_none()
 
 
+def _exigir_que_no_sea_de_una_eliminada(db: Session, nombre: str) -> None:
+    """La base no admite repetir el nombre aunque la categoria anterior este eliminada."""
+    if db.execute(select(Categoria.id).where(Categoria.nombre == nombre)).first():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ese nombre pertenece a una categoria eliminada y no se puede reutilizar",
+        )
+
+
 def crear_categoria(
     db: Session,
     datos: CategoriaCrear,
@@ -47,6 +56,8 @@ def crear_categoria(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Ya existe una categoria con ese nombre"
         )
+
+    _exigir_que_no_sea_de_una_eliminada(db, datos.nombre)
 
     # Crear categoria
     categoria = Categoria(**datos.model_dump())
@@ -88,6 +99,7 @@ def actualizar_categoria(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Ya existe una categoria con ese nombre"
             )
+        _exigir_que_no_sea_de_una_eliminada(db, datos.nombre)
 
     aplicar_cambios(
         categoria,

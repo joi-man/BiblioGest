@@ -38,8 +38,7 @@ def _filtro_texto(texto: str):
     del_usuario = exists().where(
         Usuario.id == PrestamoCabecera.usuario_id,
         or_(
-            Usuario.nombre.ilike(patron),
-            Usuario.apellido.ilike(patron),
+            (Usuario.nombre + " " + Usuario.apellido).ilike(patron),
             Usuario.username.ilike(patron),
             Usuario.numero_documento.ilike(patron),
         ),

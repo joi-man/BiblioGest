@@ -2,6 +2,7 @@
 from io import BytesIO
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.drawing.image import Image as ImagenExcel
 from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
 from openpyxl.drawing.xdr import XDRPositiveSize2D
@@ -17,6 +18,11 @@ _ANCHO_MINIMO = 10
 _ANCHO_MAXIMO = 50
 
 
+def _limpio(valor):
+    """Quita los caracteres que un .xlsx no admite."""
+    return ILLEGAL_CHARACTERS_RE.sub("", valor) if isinstance(valor, str) else valor
+
+
 def a_excel(tabla: TablaExportable) -> bytes:
     """Genera el archivo .xlsx con encabezado destacado y columnas autoajustadas."""
     libro = Workbook()
@@ -30,7 +36,7 @@ def a_excel(tabla: TablaExportable) -> bytes:
     hoja.row_dimensions[1].height = _ALTO_ESCUDOS_PX * 0.75
     hoja["A1"].alignment = Alignment(vertical="center", indent=_SANGRIA_TITULO)
     _poner_escudos(hoja)
-    hoja.append([tabla.descripcion])
+    hoja.append([_limpio(tabla.descripcion)])
     hoja.append([])  # fila en blanco antes de la tabla
 
     hoja.append(tabla.columnas)
@@ -43,6 +49,7 @@ def a_excel(tabla: TablaExportable) -> bytes:
 
     numero = fila_encabezado  # cada fila de datos va a continuacion del encabezado
     for fila in tabla.filas:
+        fila = [_limpio(valor) for valor in fila]
         hoja.append(fila)
         numero += 1
         _forzar_texto(hoja, numero, fila)

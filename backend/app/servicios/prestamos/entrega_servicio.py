@@ -62,6 +62,7 @@ def entregar(
         aprobacion_servicio.aplicar_aprobacion(db, prestamo, personal, ahora)
 
     maquina_estados.validar_transicion(prestamo.estado, PRESTAMO_ACTIVO)
+    reglas_prestamo.validar_usuario_puede_recibir(db, prestamo.usuario)
 
     materiales = material_estado_servicio.bloquear_materiales(
         db, [d.material_id for d in prestamo.detalles]

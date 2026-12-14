@@ -19,7 +19,7 @@ from app.modelos.material import Material
 from app.modelos.usuario import Usuario
 from app.servicios import bitacora_servicio
 from app.servicios.autores import busqueda_material, vinculo_servicio
-from app.servicios.prestamos import material_estado_servicio
+from app.servicios.prestamos import material_estado_servicio, reglas_prestamo
 
 # Tope del listado completo (el catalogo del estudiante, que se guarda entero para verlo sin
 # conexion). El personal recorre el inventario por paginas con `buscar_materiales`.
@@ -225,6 +225,15 @@ def _aplicar_cantidades(material: Material, cambios: dict) -> None:
     material.cantidad_fuera_servicio = fuera
 
 
+def _exigir_categoria(db: Session, categoria_id: UUID) -> None:
+    categoria = db.get(Categoria, categoria_id)
+    if categoria is None or categoria.eliminado:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Categoría no encontrada",
+        )
+
+
 def crear_material(
     db: Session,
     datos: MaterialCrear,
@@ -236,6 +245,13 @@ def crear_material(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="El codigo del material ya esta en uso",
         )
+
+    if db.execute(select(Material.id).where(Material.codigo == datos.codigo)).first():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ese código pertenece a un material eliminado y no se puede reutilizar",
+        )
+    _exigir_categoria(db, datos.categoria_id)
 
     campos = datos.model_dump(exclude={"autores_ids", "autores_nuevos", "autor"})
     material = Material(**campos)
@@ -273,6 +289,8 @@ def actualizar_material(
         )
 
     cambios = datos.model_dump(exclude_unset=True)
+    if cambios.get("categoria_id") not in (None, material.categoria_id):
+        _exigir_categoria(db, cambios["categoria_id"])
     _aplicar_cantidades(material, cambios)
     aplicar_cambios(
         material,
@@ -319,6 +337,15 @@ def eliminar_material(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Material no encontrado",
+        )
+
+    if reglas_prestamo.tiene_items_sin_cerrar(db, material_id=material.id):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "No se puede eliminar: el material tiene solicitudes o préstamos sin cerrar. "
+                "Registra la devolución o cancela la solicitud primero."
+            ),
         )
 
     material.eliminado = True

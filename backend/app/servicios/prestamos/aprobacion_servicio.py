@@ -43,6 +43,8 @@ def aplicar_aprobacion(
     """
     maquina_estados.validar_transicion(prestamo.estado, PRESTAMO_APROBADO)
 
+    reglas_prestamo.validar_usuario_puede_recibir(db, prestamo.usuario)
+
     materiales = material_estado_servicio.bloquear_materiales(
         db, [d.material_id for d in prestamo.detalles]
     )

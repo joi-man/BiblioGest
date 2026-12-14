@@ -143,7 +143,7 @@ def devolver_items(
     materiales = {
         m.id: m
         for m in material_estado_servicio.bloquear_materiales(
-            db, [detalles[i.prestamo_detalle_id].material_id for i in items]
+            db, [detalles[i.prestamo_detalle_id].material_id for i in items], incluir_eliminados=True
         )
     }
 

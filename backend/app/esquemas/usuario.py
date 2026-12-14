@@ -36,9 +36,9 @@ class UsuarioActualizar(BaseModel):
     numero_documento: Optional[str] = Field(None, min_length=3, max_length=20)
     # Si viene, reemplaza la contrasena; si no, se conserva la actual.
     contrasena: Optional[str] = None
-    nombre: Optional[str] = None
-    apellido: Optional[str] = None
-    rol: Optional[str] = None
+    nombre: Optional[str] = Field(None, min_length=1, max_length=100)
+    apellido: Optional[str] = Field(None, min_length=1, max_length=100)
+    rol: Optional[str] = Field(None, pattern=r"^(admin|bibliotecario|estudiante)$")
     telefono: Optional[str] = None
     activo: Optional[bool] = None
 
