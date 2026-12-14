@@ -32,6 +32,12 @@ final tokenSesionProvider = Provider<String?>((ref) {
   return ref.watch(authProvider).value?.accessToken;
 });
 
+/// Si la persona de la sesión es administradora. Las pantallas lo usan para no
+/// ofrecer acciones que el servidor solo permite a ese rol.
+final esAdminProvider = Provider<bool>((ref) {
+  return ref.watch(authProvider).value?.usuario.rol == 'admin';
+});
+
 class AuthNotifier extends StateNotifier<AsyncValue<LoginResponse?>> {
   final Ref _ref;
 
