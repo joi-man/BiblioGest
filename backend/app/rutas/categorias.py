@@ -42,7 +42,7 @@ def obtener_categoria(
 def crear_categoria(
     datos: CategoriaCrear,
     db: Session = Depends(obtener_db),
-    usuario: Usuario = Depends(require_role(["admin"])),
+    usuario: Usuario = Depends(require_role(["admin", "bibliotecario"])),
 ):
     """Crea una nueva categoria."""
     return categoria_servicio.crear_categoria(db, datos, usuario_admin=usuario)
@@ -53,7 +53,7 @@ def actualizar_categoria(
     categoria_id: UUID,
     datos: CategoriaActualizar,
     db: Session = Depends(obtener_db),
-    usuario: Usuario = Depends(require_role(["admin"])),
+    usuario: Usuario = Depends(require_role(["admin", "bibliotecario"])),
 ):
     """Actualiza los campos enviados de una categoria."""
     return categoria_servicio.actualizar_categoria(
@@ -65,7 +65,7 @@ def actualizar_categoria(
 def eliminar_categoria(
     categoria_id: UUID,
     db: Session = Depends(obtener_db),
-    usuario: Usuario = Depends(require_role(["admin"])),
+    usuario: Usuario = Depends(require_role(["admin", "bibliotecario"])),
 ):
     """Elimina logicamente una categoria."""
     categoria_servicio.eliminar_categoria(db, categoria_id, usuario_admin=usuario)

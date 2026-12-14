@@ -100,8 +100,8 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
   @override
   Widget build(BuildContext context) {
     final usuarios = ref.watch(usuariosPaginadosProvider(_consulta));
-    // El bibliotecario consulta, exporta y gestiona multas; las cuentas son del administrador.
-    final esAdmin = ref.watch(esAdminProvider);
+    // Se observa para redibujar el menú de cada fila si cambia la sesión.
+    ref.watch(esAdminProvider);
 
     return Scaffold(
       body: Column(
@@ -125,12 +125,11 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
                       orden: _consulta.orden,
                     ),
               ),
-              if (esAdmin)
-                FilledButton.icon(
-                  onPressed: _abrirFormulario,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Nuevo usuario'),
-                ),
+              FilledButton.icon(
+                onPressed: _abrirFormulario,
+                icon: const Icon(Icons.add),
+                label: const Text('Nuevo usuario'),
+              ),
             ],
           ),
           Padding(
@@ -284,6 +283,10 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
     );
   }
 
+  /// El bibliotecario edita y suspende estudiantes; el resto es del administrador.
+  bool _puedeGestionar(Usuario usuario) =>
+      ref.read(esAdminProvider) || usuario.rol == 'estudiante';
+
   Widget _menuDeFila(Usuario usuario) {
     return PopupMenuButton<_AccionUsuario>(
       tooltip: 'Más acciones',
@@ -299,7 +302,7 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
         _AccionUsuario.eliminar => _eliminar(usuario),
       },
       itemBuilder: (_) => [
-        if (ref.read(esAdminProvider))
+        if (_puedeGestionar(usuario))
           const PopupMenuItem(
             value: _AccionUsuario.editar,
             child: Text('Editar'),
@@ -308,16 +311,16 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
           value: _AccionUsuario.multas,
           child: Text('Multas'),
         ),
-        if (ref.read(esAdminProvider)) ...[
+        if (_puedeGestionar(usuario))
           PopupMenuItem(
             value: _AccionUsuario.suspender,
             child: Text(usuario.activo ? 'Suspender' : 'Reactivar'),
           ),
+        if (ref.read(esAdminProvider))
           const PopupMenuItem(
             value: _AccionUsuario.eliminar,
             child: Text('Eliminar'),
           ),
-        ],
       ],
     );
   }
