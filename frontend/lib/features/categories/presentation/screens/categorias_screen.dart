@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/theme/colores_app.dart';
-import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
 import 'package:frontend/features/categories/data/models/categoria.dart';
 import 'package:frontend/features/categories/data/repositories/categoria_repository.dart';
 import 'package:frontend/features/categories/presentation/providers/categorias_provider.dart';
@@ -44,8 +43,6 @@ class CategoriasScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categorias = ref.watch(categoriasProvider);
-    // Solo el administrador crea, cambia o elimina categorías; los demás las consultan.
-    final esAdmin = ref.watch(esAdminProvider);
 
     return Scaffold(
       body: Column(
@@ -54,12 +51,11 @@ class CategoriasScreen extends ConsumerWidget {
             titulo: 'Categorías',
             subtitulo: 'Agrupan los materiales y definen su plazo de préstamo',
             acciones: [
-              if (esAdmin)
-                FilledButton.icon(
-                  onPressed: () => _abrirFormulario(context),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Nueva categoría'),
-                ),
+              FilledButton.icon(
+                onPressed: () => _abrirFormulario(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Nueva categoría'),
+              ),
             ],
           ),
           Expanded(
@@ -111,8 +107,7 @@ class CategoriasScreen extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _EtiquetaPlazo(horas: categoria.plazoPrestamoHoras),
-                if (ref.read(esAdminProvider))
-                  PopupMenuButton<String>(
+                PopupMenuButton<String>(
                   tooltip: 'Más acciones',
                   onSelected: (accion) {
                     if (accion == 'editar') {

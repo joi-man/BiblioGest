@@ -171,9 +171,23 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
     });
 
-    for (final esAdmin in [true, false]) {
-      testWidgets('las acciones de cuentas ${esAdmin ? 'salen' : 'no salen'} '
-          'para ${esAdmin ? 'el administrador' : 'el bibliotecario'}', (tester) async {
+    const otroBibliotecario = Usuario(
+      id: '2',
+      username: 'bea',
+      correoElectronico: 'bea@test.com',
+      numeroDocumento: '222',
+      nombre: 'Bea',
+      apellido: 'Ruiz',
+      rol: 'bibliotecario',
+    );
+
+    for (final (esAdmin, persona, visibles) in [
+      (true, ana, ['Editar', 'Suspender', 'Eliminar']),
+      (false, ana, ['Editar', 'Suspender']),
+      (false, otroBibliotecario, <String>[]),
+    ]) {
+      testWidgets('acciones de ${esAdmin ? 'administrador' : 'bibliotecario'} '
+          'sobre una cuenta de ${persona.rol}', (tester) async {
         tester.view.physicalSize = const Size(1400, 900);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -183,8 +197,8 @@ void main() {
           overrides: [
             esAdminProvider.overrideWithValue(esAdmin),
             usuariosPaginadosProvider.overrideWith(
-              (ref, consulta) async => const PaginaResultado(
-                items: [ana],
+              (ref, consulta) async => PaginaResultado(
+                items: [persona],
                 total: 1,
                 pagina: 1,
                 tamano: 10,
@@ -194,14 +208,14 @@ void main() {
           ],
         ));
         await tester.pumpAndSettle();
-        final segunCorresponda = esAdmin ? findsOneWidget : findsNothing;
-        expect(find.text('Nuevo usuario'), segunCorresponda);
+        expect(find.text('Nuevo usuario'), findsOneWidget);
 
         await tester.tap(find.byTooltip('Más acciones'));
         await tester.pumpAndSettle();
         expect(find.text('Multas'), findsWidgets);
         for (final accion in ['Editar', 'Suspender', 'Eliminar']) {
-          expect(find.text(accion), segunCorresponda, reason: accion);
+          expect(find.text(accion), visibles.contains(accion) ? findsOneWidget : findsNothing,
+              reason: accion);
         }
       });
     }

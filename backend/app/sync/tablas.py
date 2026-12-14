@@ -25,7 +25,7 @@ class TablaSync:
     campo_descripcion: str  # campo que identifica la fila ante una persona
     # Roles que pueden subir cambios de esta tabla. Sincronizar salta las reglas
     # de las rutas, asi que aqui se repiten las mas importantes (por ejemplo,
-    # solo un administrador puede crear o cambiar usuarios).
+    # solo un administrador puede crear o cambiar cuentas del personal).
     roles_subida: Tuple[str, ...] = PERSONAL
     # False: el equipo solo envia (bitacora); no se descarga.
     se_descarga: bool = True
@@ -36,8 +36,9 @@ class TablaSync:
 # El orden importa: una fila solo puede apuntar a filas de tablas anteriores.
 TABLAS: Tuple[TablaSync, ...] = (
     TablaSync("ajustes_sistema", AjusteSistema, "Ajuste", "clave", roles_subida=SOLO_ADMIN),
-    TablaSync("categorias", Categoria, "Categoria", "nombre", roles_subida=SOLO_ADMIN),
-    TablaSync("usuarios", Usuario, "Usuario", "username", roles_subida=SOLO_ADMIN),
+    TablaSync("categorias", Categoria, "Categoria", "nombre"),
+    # El bibliotecario solo puede subir cuentas de estudiante (ver recepcion).
+    TablaSync("usuarios", Usuario, "Usuario", "username"),
     TablaSync("autores", Autor, "Autor", "nombre"),
     TablaSync("materiales", Material, "Material", "codigo"),
     TablaSync("materiales_autores", MaterialAutor, "Autor de un material", "id"),

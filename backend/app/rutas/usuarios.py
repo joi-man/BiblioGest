@@ -24,6 +24,15 @@ from app.servicios.exportacion.usuarios_exportacion import tabla_de_usuarios
 router = APIRouter(prefix="/api/usuarios", tags=["Usuarios"])
 
 
+def _exigir_alcance(actor: Usuario, *roles: Optional[str]) -> None:
+    """Las cuentas del personal y los roles son solo del administrador."""
+    if actor.rol != "admin" and any(rol not in (None, "estudiante") for rol in roles):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo un administrador puede gestionar cuentas del personal",
+        )
+
+
 @router.get("/", response_model=List[UsuarioRespuesta])
 def listar_usuarios(
     db: Session = Depends(obtener_db),
@@ -115,9 +124,10 @@ def obtener_usuario(
 def crear_usuario(
     datos: UsuarioCrear,
     db: Session = Depends(obtener_db),
-    usuario: Usuario = Depends(require_role(["admin"])),
+    usuario: Usuario = Depends(require_role(["admin", "bibliotecario"])),
 ):
-    """Crear un nuevo usuario."""
+    """Crear un nuevo usuario. El bibliotecario solo crea cuentas de estudiante."""
+    _exigir_alcance(usuario, datos.rol)
     usuario_creado = usuario_servicio.crear_usuario(
         db=db,
         username=datos.username,
@@ -148,9 +158,13 @@ def actualizar_usuario(
     usuario_id: UUID,
     datos: UsuarioActualizar,
     db: Session = Depends(obtener_db),
-    usuario: Usuario = Depends(require_role(["admin"])),
+    usuario: Usuario = Depends(require_role(["admin", "bibliotecario"])),
 ):
-    """Actualizar un usuario."""
+    """Actualizar un usuario. El bibliotecario solo cambia cuentas de estudiante, sin cambiar su rol."""
+    if usuario.rol != "admin":
+        objetivo = usuario_servicio.obtener_usuario_por_id(db, usuario_id)
+        if objetivo is not None:
+            _exigir_alcance(usuario, objetivo.rol, datos.rol)
     usuario_actualizado = usuario_servicio.actualizar_usuario(
         db=db,
         usuario_id=usuario_id,

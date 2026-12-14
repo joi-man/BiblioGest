@@ -84,6 +84,8 @@ def _aplicar_filas(db: Session, filas: List[Dict[str, Any]], usuario: Usuario) -
         if tabla is None:
             raise ConflictoSincronizacion(f"Tabla desconocida: {fila['tabla']}")
         _validar_permiso(tabla, usuario)
+        if tabla.nombre == "usuarios":
+            _validar_cuenta(db, tabla, fila, usuario)
         if fila["op"] == "insert":
             _insertar(db, tabla, fila)
         else:
@@ -95,6 +97,20 @@ def _validar_permiso(tabla: TablaSync, usuario: Usuario) -> None:
     if usuario.rol not in tabla.roles_subida:
         raise ConflictoSincronizacion(
             f"Tu rol ({usuario.rol}) no puede enviar cambios de {tabla.etiqueta.lower()}."
+        )
+
+
+def _validar_cuenta(db: Session, tabla: TablaSync, fila: Dict[str, Any], usuario: Usuario) -> None:
+    """Fuera del administrador, solo se aceptan altas y cambios de cuentas de estudiante."""
+    if usuario.rol == "admin":
+        return
+    datos = fila["datos"]
+    existente = db.get(tabla.modelo, UUID(fila["id"]))
+    es_estudiante = datos.get("rol") == "estudiante" and (existente is None or existente.rol == "estudiante")
+    elimina = bool(datos.get("eliminado")) and (existente is None or not existente.eliminado)
+    if not es_estudiante or elimina:
+        raise ConflictoSincronizacion(
+            f"Tu rol ({usuario.rol}) no puede enviar cambios de cuentas del personal ni eliminar cuentas."
         )
 
 

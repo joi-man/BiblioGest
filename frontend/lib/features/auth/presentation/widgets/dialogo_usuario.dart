@@ -211,19 +211,22 @@ class _DialogoUsuarioState extends ConsumerState<DialogoUsuario> {
                     labelText: 'Rol *',
                     border: OutlineInputBorder(),
                   ),
-                  items: const [
-                    DropdownMenuItem(
+                  items: [
+                    const DropdownMenuItem(
                       value: 'estudiante',
                       child: Text('Estudiante'),
                     ),
-                    DropdownMenuItem(
-                      value: 'bibliotecario',
-                      child: Text('Bibliotecario'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'admin',
-                      child: Text('Administrador'),
-                    ),
+                    // Las cuentas del personal solo las gestiona el administrador.
+                    if (ref.watch(esAdminProvider)) ...const [
+                      DropdownMenuItem(
+                        value: 'bibliotecario',
+                        child: Text('Bibliotecario'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'admin',
+                        child: Text('Administrador'),
+                      ),
+                    ],
                   ],
                   onChanged: (value) {
                     setState(() {
