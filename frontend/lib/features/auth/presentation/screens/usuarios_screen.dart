@@ -100,6 +100,8 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
   @override
   Widget build(BuildContext context) {
     final usuarios = ref.watch(usuariosPaginadosProvider(_consulta));
+    // El bibliotecario consulta, exporta y gestiona multas; las cuentas son del administrador.
+    final esAdmin = ref.watch(esAdminProvider);
 
     return Scaffold(
       body: Column(
@@ -123,11 +125,12 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
                       orden: _consulta.orden,
                     ),
               ),
-              FilledButton.icon(
-                onPressed: _abrirFormulario,
-                icon: const Icon(Icons.add),
-                label: const Text('Nuevo usuario'),
-              ),
+              if (esAdmin)
+                FilledButton.icon(
+                  onPressed: _abrirFormulario,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Nuevo usuario'),
+                ),
             ],
           ),
           Padding(
@@ -296,22 +299,25 @@ class _UsuariosScreenState extends ConsumerState<UsuariosScreen> {
         _AccionUsuario.eliminar => _eliminar(usuario),
       },
       itemBuilder: (_) => [
-        const PopupMenuItem(
-          value: _AccionUsuario.editar,
-          child: Text('Editar'),
-        ),
+        if (ref.read(esAdminProvider))
+          const PopupMenuItem(
+            value: _AccionUsuario.editar,
+            child: Text('Editar'),
+          ),
         const PopupMenuItem(
           value: _AccionUsuario.multas,
           child: Text('Multas'),
         ),
-        PopupMenuItem(
-          value: _AccionUsuario.suspender,
-          child: Text(usuario.activo ? 'Suspender' : 'Reactivar'),
-        ),
-        const PopupMenuItem(
-          value: _AccionUsuario.eliminar,
-          child: Text('Eliminar'),
-        ),
+        if (ref.read(esAdminProvider)) ...[
+          PopupMenuItem(
+            value: _AccionUsuario.suspender,
+            child: Text(usuario.activo ? 'Suspender' : 'Reactivar'),
+          ),
+          const PopupMenuItem(
+            value: _AccionUsuario.eliminar,
+            child: Text('Eliminar'),
+          ),
+        ],
       ],
     );
   }

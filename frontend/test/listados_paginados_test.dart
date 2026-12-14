@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/core/modelos/pagina_resultado.dart';
 import 'package:frontend/core/theme/tema_app.dart';
 import 'package:frontend/features/auth/data/models/usuario.dart';
+import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
 import 'package:frontend/features/auth/presentation/providers/usuarios_paginados_provider.dart';
 import 'package:frontend/features/auth/presentation/screens/usuarios_screen.dart';
 import 'package:frontend/features/core/widgets/controles_paginacion.dart';
@@ -169,5 +170,40 @@ void main() {
       expect(find.text('1–1 de 1'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
     });
+
+    for (final esAdmin in [true, false]) {
+      testWidgets('las acciones de cuentas ${esAdmin ? 'salen' : 'no salen'} '
+          'para ${esAdmin ? 'el administrador' : 'el bibliotecario'}', (tester) async {
+        tester.view.physicalSize = const Size(1400, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(_app(
+          const UsuariosScreen(),
+          overrides: [
+            esAdminProvider.overrideWithValue(esAdmin),
+            usuariosPaginadosProvider.overrideWith(
+              (ref, consulta) async => const PaginaResultado(
+                items: [ana],
+                total: 1,
+                pagina: 1,
+                tamano: 10,
+                totalPaginas: 1,
+              ),
+            ),
+          ],
+        ));
+        await tester.pumpAndSettle();
+        final segunCorresponda = esAdmin ? findsOneWidget : findsNothing;
+        expect(find.text('Nuevo usuario'), segunCorresponda);
+
+        await tester.tap(find.byTooltip('Más acciones'));
+        await tester.pumpAndSettle();
+        expect(find.text('Multas'), findsWidgets);
+        for (final accion in ['Editar', 'Suspender', 'Eliminar']) {
+          expect(find.text(accion), segunCorresponda, reason: accion);
+        }
+      });
+    }
   });
 }
