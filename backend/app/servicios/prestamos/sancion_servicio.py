@@ -28,6 +28,7 @@ from app.core.constantes_prestamo import (
     RESOLUCIONES_MULTA,
     TIPOS_MULTA,
 )
+from app.core.hora_paraguay import a_paraguay
 from app.core.ordenamiento import Orden, aplicar_orden
 from app.core.paginacion import paginar
 from app.modelos.multa import Multa
@@ -154,7 +155,7 @@ def restriccion(db: Session, usuario_id, ahora: Optional[datetime] = None) -> Op
         return "Tiene una multa pendiente de cumplir: debe resolverla en la biblioteca para volver a pedir materiales"
     if vigentes:
         hasta = max(m.bloqueado_hasta for m in vigentes)
-        return f"Esta suspendido para pedir materiales hasta el {hasta:%d/%m/%Y %H:%M} (UTC)"
+        return f"Esta suspendido para pedir materiales hasta el {a_paraguay(hasta):%d/%m/%Y %H:%M}"
     return None
 
 

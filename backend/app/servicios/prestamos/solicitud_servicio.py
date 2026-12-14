@@ -109,7 +109,7 @@ def cancelar(db: Session, prestamo_id: UUID, actor: Usuario) -> PrestamoCabecera
     materiales = []
     if estaba_aprobado:
         materiales = material_estado_servicio.bloquear_materiales(
-            db, [d.material_id for d in prestamo.detalles]
+            db, [d.material_id for d in prestamo.detalles], incluir_eliminados=True
         )
 
     prestamo.estado = PRESTAMO_CANCELADO

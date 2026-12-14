@@ -131,8 +131,7 @@ def consulta_devoluciones(filtros: FiltrosReporte) -> Select:
         patron = f"%{filtros.texto.strip()}%"
         consulta = consulta.where(
             or_(
-                Usuario.nombre.ilike(patron),
-                Usuario.apellido.ilike(patron),
+                (Usuario.nombre + " " + Usuario.apellido).ilike(patron),
                 Usuario.username.ilike(patron),
                 Usuario.numero_documento.ilike(patron),
                 Material.titulo.ilike(patron),

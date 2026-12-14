@@ -13,6 +13,7 @@ from app.modelos.multa import Multa
 from app.modelos.usuario import Usuario
 from app.core.seguridad import hashear_contrasena
 from app.servicios import bitacora_servicio
+from app.servicios.prestamos import reglas_prestamo
 
 
 # Columnas por las que se puede ordenar la grilla de usuarios.
@@ -141,6 +142,25 @@ def obtener_usuario_por_documento(db: Session, numero_documento: str) -> Optiona
     return db.execute(stmt).scalar_one_or_none()
 
 
+def _exigir_que_no_sea_de_un_eliminado(db: Session, **datos) -> None:
+    """La base no admite repetir estos datos aunque la cuenta anterior este eliminada."""
+    nombres = {
+        "username": "nombre de usuario",
+        "correo_electronico": "correo electrónico",
+        "numero_documento": "número de documento",
+    }
+    for campo, valor in datos.items():
+        columna = getattr(Usuario, campo)
+        ocupado = db.execute(
+            select(Usuario.id).where(columna == valor, Usuario.eliminado == True)  # noqa: E712
+        ).first()
+        if ocupado:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"El {nombres[campo]} pertenece a una cuenta eliminada y no se puede reutilizar",
+            )
+
+
 def crear_usuario(
     db: Session,
     username: str,
@@ -172,6 +192,10 @@ def crear_usuario(
             detail="El número de documento ya está registrado"
         )
     
+    _exigir_que_no_sea_de_un_eliminado(
+        db, username=username, correo_electronico=correo_electronico, numero_documento=numero_documento
+    )
+
     usuario = Usuario(
         username=username,
         correo_electronico=correo_electronico,
@@ -220,11 +244,13 @@ def actualizar_usuario(
         )
     
     if correo_electronico and correo_electronico != usuario.correo_electronico:
-        if obtener_usuario_por_correo(db, correo_electronico):
+        otro = obtener_usuario_por_correo(db, correo_electronico)
+        if otro is not None and otro.id != usuario.id:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="El correo electrónico ya está en uso"
             )
+        _exigir_que_no_sea_de_un_eliminado(db, correo_electronico=correo_electronico)
         usuario.correo_electronico = correo_electronico
     
     if numero_documento and numero_documento != usuario.numero_documento:
@@ -233,6 +259,7 @@ def actualizar_usuario(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="El número de documento ya está registrado"
             )
+        _exigir_que_no_sea_de_un_eliminado(db, numero_documento=numero_documento)
         usuario.numero_documento = numero_documento
     
     if nombre is not None:
@@ -240,6 +267,11 @@ def actualizar_usuario(
     if apellido is not None:
         usuario.apellido = apellido
     if rol is not None:
+        if rol != usuario.rol and usuario_admin is not None and usuario.id == usuario_admin.id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No puedes cambiar tu propio rol",
+            )
         usuario.rol = rol
     if telefono is not None:
         usuario.telefono = telefono
@@ -294,6 +326,15 @@ def eliminar_usuario(
             detail="No tienes permiso para eliminar a otro administrador"
         )
     
+    if reglas_prestamo.tiene_items_sin_cerrar(db, usuario_id=usuario.id):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "No se puede eliminar: la persona tiene solicitudes o préstamos sin cerrar. "
+                "Puedes suspender la cuenta mientras tanto."
+            ),
+        )
+
     usuario.eliminado = True
     usuario.fecha_eliminacion = datetime.utcnow()
     db.commit()

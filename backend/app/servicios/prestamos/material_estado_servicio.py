@@ -33,20 +33,25 @@ from app.modelos.prestamo_cabecera import PrestamoCabecera
 from app.modelos.prestamo_detalle import PrestamoDetalle
 
 
-def bloquear_materiales(db: Session, material_ids: Iterable[UUID]) -> List[Material]:
+def bloquear_materiales(
+    db: Session, material_ids: Iterable[UUID], incluir_eliminados: bool = False
+) -> List[Material]:
     """Obtiene los materiales bloqueando sus filas hasta el fin de la transaccion.
 
     El bloqueo evita que dos personas reserven el ultimo ejemplar a la vez. Se
     ordenan por ID para que dos transacciones nunca se bloqueen entre si.
-    Lanza 404 si alguno no existe.
+    Lanza 404 si alguno no existe. `incluir_eliminados` es para cerrar prestamos
+    (devolver, cancelar) de un material que se dio de baja mientras estaba fuera.
     """
     ids = list(dict.fromkeys(material_ids))  # sin repetidos, conservando el orden
     consulta = (
         select(Material)
-        .where(Material.id.in_(ids), Material.eliminado == False)  # noqa: E712
+        .where(Material.id.in_(ids))
         .order_by(Material.id)
         .with_for_update()
     )
+    if not incluir_eliminados:
+        consulta = consulta.where(Material.eliminado == False)  # noqa: E712
     materiales = list(db.execute(consulta).scalars().all())
 
     if len(materiales) != len(ids):
